@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-body: "EB Garamond", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-espresso: #120e0b;
+  --color-shadow: #1c1511;
+  --color-parchment: #e9dec9;
+  --color-ink: #a8967c;
+  --color-brass: #c59b53;
+  --color-amber: #e08a42;
+  --color-verdigris: #5c8d89;
+}
+
+:root {
+  --bg-primary: #120e0b;
+  --bg-surface: #1c1511;
+  --text-primary: #e9dec9;
+  --text-muted: #a8967c;
+  --accent-brass: #c59b53;
+  --accent-amber: #e08a42;
+  --accent-verdigris: #5c8d89;
+  --border-brass: rgba(197, 155, 83, 0.35);
+  --border-brass-subtle: rgba(197, 155, 83, 0.18);
+  --vellum-bg: rgba(24, 18, 14, 0.94);
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  letter-spacing: 0.01em;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.folio-surface {
+  background: linear-gradient(180deg, rgba(31, 24, 19, 0.96) 0%, rgba(22, 16, 13, 0.98) 100%);
+  border: 1px solid var(--border-brass);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(233, 222, 201, 0.08);
+}
+
+.stage-vignette {
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 45%, rgba(224, 138, 66, 0.08) 0%, rgba(18, 14, 11, 0.35) 65%, rgba(18, 14, 11, 0.88) 100%);
+}
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(197, 155, 83, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 155, 83, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@keyframes roomCrossfade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.room-crossfade {
+  animation: roomCrossfade 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-crossfade {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

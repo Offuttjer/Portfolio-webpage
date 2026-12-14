@@ -1,0 +1,6 @@
+{
+  "name": "Jeremy Offutt — WonderGrok Manor",
+  "description": "Interactive 2.5D storybook diorama portfolio and recruiter briefing for Jeremy Offutt across computer science, game design, XR/immersive theater, and writing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
