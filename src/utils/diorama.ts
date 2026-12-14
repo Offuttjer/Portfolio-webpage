@@ -107,7 +107,7 @@ export interface DustMote {
   driftX: number;
   driftY: number;
   opacity: number;
-  warmth: 'moonlight' | 'candle';
+  warmth: 'moonlight' | 'candle' | 'ember';
 }
 
 /**
@@ -149,6 +149,86 @@ export function generateMoonlightDustMotes(count = 28): DustMote[] {
   return motes;
 }
 
+/**
+ * Deterministic PRNG warm amber/ember dust motes for candlelit rooms such as
+ * The Arcane Arcade (drifting around hanging lanterns, map light-table, and stone hearth).
+ */
+export function generateWarmDustMotes(count = 28): DustMote[] {
+  let seed = 8291403;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const motes: DustMote[] = [];
+  for (let i = 0; i < count; i++) {
+    const isEmber = i < Math.floor(count * 0.36);
+    // Hearth embers rise gently around the center fireplace (x: 48..70, y: 36..72);
+    // warm candle motes drift lazily across the whole parlor.
+    const leftPercent = isEmber
+      ? 48 + nextRand() * 22
+      : 8 + nextRand() * 84;
+    const topPercent = isEmber
+      ? 34 + nextRand() * 38
+      : 14 + nextRand() * 72;
+
+    motes.push({
+      id: i,
+      leftPercent: clamp(Number(leftPercent.toFixed(2)), 4, 96),
+      topPercent: clamp(Number(topPercent.toFixed(2)), 6, 92),
+      sizePx: Number((1.5 + nextRand() * 2.5).toFixed(1)),
+      durationSec: Number((7.0 + nextRand() * 8.5).toFixed(1)),
+      delaySec: Number((-nextRand() * 12).toFixed(1)),
+      driftX: Number(((nextRand() - 0.5) * 24).toFixed(1)),
+      driftY: isEmber
+        ? Number((-14 - nextRand() * 22).toFixed(1))
+        : Number((10 + nextRand() * 20).toFixed(1)),
+      opacity: Number((0.26 + nextRand() * 0.44).toFixed(2)),
+      warmth: isEmber ? 'ember' : 'candle',
+    });
+  }
+  return motes;
+}
+
+/**
+ * Deterministic PRNG dust motes for The Grand Foyer:
+ * moonlight specks drifting from the Gothic staircase window plus warm chandelier gold.
+ */
+export function generateFoyerDustMotes(count = 28): DustMote[] {
+  let seed = 6042917;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const motes: DustMote[] = [];
+  for (let i = 0; i < count; i++) {
+    const isMoonlight = i < Math.floor(count * 0.42);
+    // Moonlight shaft slants from upper-right Gothic window (x: 56..68, y: 12..44) down-left toward balcony
+    const t = nextRand();
+    const leftPercent = isMoonlight
+      ? 52 + t * 18 + (nextRand() - 0.5) * 6
+      : 10 + nextRand() * 80;
+    const topPercent = isMoonlight
+      ? 12 + (1 - t) * 34 + (nextRand() - 0.5) * 8
+      : 16 + nextRand() * 64;
+
+    motes.push({
+      id: i,
+      leftPercent: clamp(Number(leftPercent.toFixed(2)), 4, 96),
+      topPercent: clamp(Number(topPercent.toFixed(2)), 6, 92),
+      sizePx: Number((1.5 + nextRand() * 2.4).toFixed(1)),
+      durationSec: Number((7.5 + nextRand() * 8.5).toFixed(1)),
+      delaySec: Number((-nextRand() * 12).toFixed(1)),
+      driftX: Number(((nextRand() - 0.5) * 22).toFixed(1)),
+      driftY: Number((10 + nextRand() * 22).toFixed(1)),
+      opacity: Number((0.25 + nextRand() * 0.42).toFixed(2)),
+      warmth: isMoonlight ? 'moonlight' : 'candle',
+    });
+  }
+  return motes;
+}
+
 export interface SecretClickState {
   count: number;
   lastClickMs: number;
@@ -158,7 +238,7 @@ export interface SecretClickResult extends SecretClickState {
   activated: boolean;
 }
 
-export const SECRET_CLICK_WINDOW_MS = 900;
+export const SECRET_CLICK_WINDOW_MS = 1400;
 
 /**
  * Tracks rapid multi-click activation (e.g. triple-click) for secret passage hitboxes.
@@ -187,4 +267,188 @@ export function advanceSecretClickSequence(
     lastClickMs: nowMs,
     activated: false,
   };
+}
+
+export interface CircleTraceState {
+  lastAngleRad: number | null;
+  cumulativeRad: number;
+  completed: boolean;
+}
+
+export interface CircleTraceResult extends CircleTraceState {
+  degrees: number;
+  progress: number; // 0..1
+  direction: 'cw' | 'ccw' | null;
+}
+
+/** Forgiving ~2 full circles threshold (~650°-720°). */
+export const CIRCLE_TRACE_TARGET_DEG = 680;
+export const CIRCLE_TRACE_MIN_RADIUS_PX = 8;
+
+export function createInitialCircleTraceState(): CircleTraceState {
+  return {
+    lastAngleRad: null,
+    cumulativeRad: 0,
+    completed: false,
+  };
+}
+
+/**
+ * Accumulates signed angular sweep around a hitbox center.
+ * Supports either clockwise or counter-clockwise tracing while ignoring
+ * tiny center jitter and straight-line back-and-forth scrubbing.
+ */
+export function advanceCircleTrace(
+  state: CircleTraceState,
+  pointX: number,
+  pointY: number,
+  centerX: number,
+  centerY: number,
+  targetDeg: number = CIRCLE_TRACE_TARGET_DEG,
+  minRadiusPx: number = CIRCLE_TRACE_MIN_RADIUS_PX
+): CircleTraceResult {
+  const safeTargetDeg = Math.max(90, targetDeg);
+
+  if (state.completed) {
+    return {
+      ...state,
+      degrees: safeTargetDeg,
+      progress: 1,
+      direction: state.cumulativeRad >= 0 ? 'cw' : 'ccw',
+    };
+  }
+
+  const dx = pointX - centerX;
+  const dy = pointY - centerY;
+  const radius = Math.hypot(dx, dy);
+
+  if (radius < minRadiusPx) {
+    const currentDeg = (Math.abs(state.cumulativeRad) * 180) / Math.PI;
+    return {
+      ...state,
+      degrees: currentDeg,
+      progress: clamp(currentDeg / safeTargetDeg, 0, 1),
+      direction:
+        state.cumulativeRad === 0 ? null : state.cumulativeRad > 0 ? 'cw' : 'ccw',
+    };
+  }
+
+  const angle = Math.atan2(dy, dx);
+  if (state.lastAngleRad === null) {
+    return {
+      lastAngleRad: angle,
+      cumulativeRad: 0,
+      completed: false,
+      degrees: 0,
+      progress: 0,
+      direction: null,
+    };
+  }
+
+  let delta = angle - state.lastAngleRad;
+  while (delta > Math.PI) delta -= 2 * Math.PI;
+  while (delta <= -Math.PI) delta += 2 * Math.PI;
+
+  // Ignore sudden ~180° flips caused by cutting straight across the center
+  const nextCumulativeRad =
+    Math.abs(delta) > Math.PI * 0.85
+      ? state.cumulativeRad
+      : state.cumulativeRad + delta;
+
+  const degrees = (Math.abs(nextCumulativeRad) * 180) / Math.PI;
+  const completed = degrees >= safeTargetDeg;
+
+  return {
+    lastAngleRad: angle,
+    cumulativeRad: nextCumulativeRad,
+    completed,
+    degrees,
+    progress: clamp(degrees / safeTargetDeg, 0, 1),
+    direction: nextCumulativeRad === 0 ? null : nextCumulativeRad > 0 ? 'cw' : 'ccw',
+  };
+}
+
+export const SECRET_PROMPTS_STORAGE_KEY = 'wondergrok_seen_secret_prompts_v1';
+
+export function getSecretPassageKey(fromRoomId: string, targetRoomId: string): string {
+  return `${fromRoomId}->${targetRoomId}`;
+}
+
+export function shouldShowSecretPassagePrompt(
+  seenKeys: ReadonlySet<string>,
+  passageKey: string,
+  confirmPrompt?: string
+): boolean {
+  if (!confirmPrompt) return false;
+  return !seenKeys.has(passageKey);
+}
+
+export function markSecretPassagePromptSeen(
+  seenKeys: ReadonlySet<string>,
+  passageKey: string
+): Set<string> {
+  const next = new Set(seenKeys);
+  next.add(passageKey);
+  return next;
+}
+
+export function readSeenSecretPassages(): Set<string> {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return new Set<string>();
+    }
+    const raw = window.localStorage.getItem(SECRET_PROMPTS_STORAGE_KEY);
+    if (!raw) return new Set<string>();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set<string>();
+    return new Set(parsed.filter((item): item is string => typeof item === 'string'));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+export function writeSeenSecretPassages(seenKeys: ReadonlySet<string>): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+    window.localStorage.setItem(
+      SECRET_PROMPTS_STORAGE_KEY,
+      JSON.stringify(Array.from(seenKeys))
+    );
+  } catch {
+    // Ignore storage quota or private browsing errors gracefully
+  }
+}
+
+export interface ClickSequenceResult {
+  nextStep: number;
+  matched: boolean;
+  completed: boolean;
+}
+
+/**
+ * Pure ordered click-sequence state machine (e.g. blue-armor -> gold-armor -> portrait).
+ * Any click that does not match the expected step strictly resets progress to 0.
+ */
+export function advanceClickSequence(
+  currentStep: number,
+  clickedId: string | null,
+  sequence: readonly string[]
+): ClickSequenceResult {
+  if (sequence.length === 0 || !clickedId) {
+    return { nextStep: 0, matched: false, completed: false };
+  }
+
+  const safeStep = currentStep >= 0 && currentStep < sequence.length ? currentStep : 0;
+  if (clickedId !== sequence[safeStep]) {
+    return { nextStep: 0, matched: false, completed: false };
+  }
+
+  const advancedStep = safeStep + 1;
+  if (advancedStep >= sequence.length) {
+    return { nextStep: 0, matched: true, completed: true };
+  }
+
+  return { nextStep: advancedStep, matched: true, completed: false };
 }

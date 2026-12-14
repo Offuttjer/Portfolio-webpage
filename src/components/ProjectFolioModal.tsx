@@ -123,7 +123,7 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
                 Computer Science, Game Design (board, video, XR), Immersive Theater,
                 and Fiction &amp; Nonfiction Writing.
               </p>
-              <div className="mt-4">
+              <div className="mt-4 space-y-3">
                 {ASSET_MANIFEST.media.resumePdf ? (
                   <a
                     href={ASSET_MANIFEST.media.resumePdf}
@@ -137,6 +137,15 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
                     [FILE PLACEHOLDER: Jeremy_Offutt_Resume.pdf]
                   </p>
                 )}
+
+                <div className="border-t border-[rgba(197,155,83,0.18)] pt-3">
+                  <p className="font-mono text-[11px] text-[#c59b53]">
+                    GitHub &amp; Studio Contact Slots
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#a8967c]">
+                    [LINK: GitHub] · [LINK: LinkedIn] · [ACTION: Direct Email]
+                  </p>
+                </div>
               </div>
             </div>
           </div>

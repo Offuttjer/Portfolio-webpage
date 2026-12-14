@@ -1,16 +1,38 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import type { DoorwayLink, ProjectPlaceholderSlot, RoomConfig } from '../data/manorData';
 import {
+  advanceCircleTrace,
+  advanceClickSequence,
   advanceSecretClickSequence,
+  CIRCLE_TRACE_TARGET_DEG,
   clampTooltipPosition,
   computeTargetParallax,
+  createInitialCircleTraceState,
   DEFAULT_PARALLAX_CONFIG,
+  generateFoyerDustMotes,
   generateMoonlightDustMotes,
+  generateWarmDustMotes,
+  getSecretPassageKey,
+  markSecretPassagePromptSeen,
+  readSeenSecretPassages,
+  shouldShowSecretPassagePrompt,
   stepDampedParallax,
+  writeSeenSecretPassages,
+  type CircleTraceState,
   type ParallaxVector,
   type SecretClickState,
 } from '../utils/diorama';
 import { formatHashRoute, type RoomRouteId } from '../utils/router';
+import { SecretPassageModal } from './SecretPassageModal';
 
 interface DioramaStageProps {
   room: RoomConfig;
@@ -29,6 +51,14 @@ interface HoveredLabelState {
   y: number;
 }
 
+interface CircleTraceVisual {
+  key: string;
+  progress: number;
+  angleRad: number;
+}
+
+const RUNE_DOT_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
+
 export function DioramaStage({
   room,
   midgroundSrc,
@@ -45,24 +75,49 @@ export function DioramaStage({
   const currentParallaxRef = useRef<ParallaxVector>({ x: 0, y: 0 });
   const isModalOpenRef = useRef<boolean>(isModalOpen);
   const secretClicksRef = useRef<Record<string, SecretClickState>>({});
+  const circleTracesRef = useRef<Record<string, CircleTraceState>>({});
+  const sequenceStepRef = useRef<number>(0);
+  const seenSecretPromptsRef = useRef<Set<string>>(readSeenSecretPassages());
   const rafIdRef = useRef<number | null>(null);
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [floatingLabel, setFloatingLabel] = useState<HoveredLabelState | null>(null);
   const [titleVisible, setTitleVisible] = useState(false);
   const [debugHitboxes, setDebugHitboxes] = useState(false);
+  const [traceVisual, setTraceVisual] = useState<CircleTraceVisual | null>(null);
+  const [secretPromptDoorway, setSecretPromptDoorway] = useState<DoorwayLink | null>(null);
+  const [sequenceStepDebug, setSequenceStepDebug] = useState<number>(0);
 
-  const dustMotes = useMemo(() => generateMoonlightDustMotes(28), []);
+  const effectiveModalOpen = isModalOpen || secretPromptDoorway !== null;
 
-  // Freeze parallax immediately when a modal opens and clear hover overlays
+  const dustMotes = useMemo(() => {
+    if (room.id === 'library') return generateMoonlightDustMotes(28);
+    if (room.id === 'foyer') return generateFoyerDustMotes(28);
+    return generateWarmDustMotes(28);
+  }, [room.id]);
+
+  // Reset room-local secret trace, sequence progress, and confirmation note on wing switch
   useEffect(() => {
-    isModalOpenRef.current = isModalOpen;
-    if (isModalOpen) {
+    secretClicksRef.current = {};
+    circleTracesRef.current = {};
+    sequenceStepRef.current = 0;
+    setSequenceStepDebug(0);
+    setTraceVisual(null);
+    setSecretPromptDoorway(null);
+    setHoveredId(null);
+    setFloatingLabel(null);
+  }, [room.id]);
+
+  // Freeze parallax immediately when a folio or secret passage modal opens and clear hover overlays
+  useEffect(() => {
+    isModalOpenRef.current = effectiveModalOpen;
+    if (effectiveModalOpen) {
       targetParallaxRef.current = { ...currentParallaxRef.current };
       setHoveredId(null);
       setFloatingLabel(null);
+      setTraceVisual(null);
     }
-  }, [isModalOpen]);
+  }, [effectiveModalOpen]);
 
   // Game area banner: fade in on room entry, gently fade out after 3 seconds
   useEffect(() => {
@@ -131,7 +186,7 @@ export function DioramaStage({
           planeRef.current.style.transform = `translate3d(${next.x.toFixed(3)}%, ${next.y.toFixed(3)}%, 0) scale(${baseScale})`;
         }
         if (motesRef.current) {
-          // Slightly stronger foreground parallax on floating moonlight dust motes
+          // Slightly stronger foreground parallax on floating dust motes
           const moteX = next.x * 1.45;
           const moteY = next.y * 1.45;
           motesRef.current.style.transform = `translate3d(${moteX.toFixed(3)}%, ${moteY.toFixed(3)}%, 0)`;
@@ -195,6 +250,8 @@ export function DioramaStage({
     // Hold-on-leave: keep parallax at its current settled position instead of snapping back to center.
     // Lock target to current so it stops drifting immediately until the cursor re-enters.
     targetParallaxRef.current = { ...currentParallaxRef.current };
+    circleTracesRef.current = {};
+    setTraceVisual(null);
     setHoveredId(null);
     setFloatingLabel(null);
   };
@@ -249,7 +306,91 @@ export function DioramaStage({
     });
   };
 
+  const resetCircleTrace = useCallback((traceKey: string) => {
+    circleTracesRef.current[traceKey] = createInitialCircleTraceState();
+    setTraceVisual((prev) => (prev?.key === traceKey ? null : prev));
+  }, []);
+
+  const triggerSecretDoorway = useCallback(
+    (doorway: DoorwayLink) => {
+      const passageKey = getSecretPassageKey(room.id, doorway.target);
+      if (
+        shouldShowSecretPassagePrompt(
+          seenSecretPromptsRef.current,
+          passageKey,
+          doorway.confirmPrompt
+        )
+      ) {
+        const updated = markSecretPassagePromptSeen(seenSecretPromptsRef.current, passageKey);
+        seenSecretPromptsRef.current = updated;
+        writeSeenSecretPassages(updated);
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+        targetParallaxRef.current = { ...currentParallaxRef.current };
+        setTraceVisual(null);
+        setHoveredId(null);
+        setFloatingLabel(null);
+        setSecretPromptDoorway(doorway);
+      } else {
+        onNavigateRoom(doorway.target);
+      }
+    },
+    [room.id, onNavigateRoom]
+  );
+
+  const handleCircleTracePointerMove = (
+    doorway: DoorwayLink,
+    event: PointerEvent<HTMLButtonElement>
+  ) => {
+    if (isModalOpenRef.current) return;
+    if (doorway.activationMode !== 'circle-trace') return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const traceKey = `${room.id}-${doorway.target}`;
+    const prev = circleTracesRef.current[traceKey] ?? createInitialCircleTraceState();
+    const centerX = rect.left + rect.width * 0.5;
+    const centerY = rect.top + rect.height * 0.54;
+    const targetDeg = doorway.circleTraceTargetDeg ?? CIRCLE_TRACE_TARGET_DEG;
+
+    const next = advanceCircleTrace(
+      prev,
+      event.clientX,
+      event.clientY,
+      centerX,
+      centerY,
+      targetDeg
+    );
+
+    circleTracesRef.current[traceKey] = {
+      lastAngleRad: next.lastAngleRad,
+      cumulativeRad: next.cumulativeRad,
+      completed: next.completed,
+    };
+
+    if (next.completed) {
+      circleTracesRef.current[traceKey] = createInitialCircleTraceState();
+      triggerSecretDoorway(doorway);
+      return;
+    }
+
+    if (next.lastAngleRad !== null) {
+      setTraceVisual({
+        key: traceKey,
+        progress: next.progress,
+        angleRad: next.lastAngleRad,
+      });
+    }
+  };
+
   const handleDoorwayActivate = (doorway: DoorwayLink) => {
+    if (doorway.activationMode === 'circle-trace') {
+      // Circle-trace secret passages do not trigger on simple click
+      return;
+    }
+
     const requiredClicks = doorway.requiredClicks ?? 1;
     if (requiredClicks <= 1) {
       onNavigateRoom(doorway.target);
@@ -265,9 +406,68 @@ export function DioramaStage({
     };
 
     if (result.activated) {
-      onNavigateRoom(doorway.target);
+      triggerSecretDoorway(doorway);
     }
   };
+
+  const handleConfirmSecretPassage = useCallback(() => {
+    const target = secretPromptDoorway?.target;
+    circleTracesRef.current = {};
+    setTraceVisual(null);
+    setSecretPromptDoorway(null);
+    if (target) {
+      onNavigateRoom(target);
+    }
+  }, [secretPromptDoorway, onNavigateRoom]);
+
+  const handleDeclineSecretPassage = useCallback(() => {
+    circleTracesRef.current = {};
+    setTraceVisual(null);
+    setSecretPromptDoorway(null);
+  }, []);
+
+  const resetClickSequence = useCallback(() => {
+    sequenceStepRef.current = 0;
+    setSequenceStepDebug(0);
+  }, []);
+
+  const handleSequenceNodeClick = useCallback(
+    (nodeId: string) => {
+      const seq = room.secretSequence;
+      if (!seq) return;
+      const res = advanceClickSequence(sequenceStepRef.current, nodeId, seq.order);
+      sequenceStepRef.current = res.nextStep;
+      setSequenceStepDebug(res.nextStep);
+
+      if (res.completed) {
+        const unlocked = room.hotspots.find((h) => h.id === seq.unlockHotspotId);
+        if (unlocked) {
+          onSelectHotspot(unlocked);
+        }
+      }
+    },
+    [room.secretSequence, room.hotspots, onSelectHotspot]
+  );
+
+  const handleHotspotClick = useCallback(
+    (hotspot: ProjectPlaceholderSlot) => {
+      const seq = room.secretSequence;
+      if (seq) {
+        const res = advanceClickSequence(sequenceStepRef.current, hotspot.id, seq.order);
+        sequenceStepRef.current = res.nextStep;
+        setSequenceStepDebug(res.nextStep);
+        if (res.completed) {
+          const unlocked = room.hotspots.find((h) => h.id === seq.unlockHotspotId);
+          if (unlocked) {
+            onSelectHotspot(unlocked);
+            return;
+          }
+        }
+      }
+      onSelectHotspot(hotspot);
+    },
+    [room.secretSequence, room.hotspots, onSelectHotspot]
+  );
 
   const clearHover = (id: string) => {
     setHoveredId((current) => (current === id ? null : current));
@@ -277,6 +477,7 @@ export function DioramaStage({
   return (
     <main
       key={room.id}
+      onClick={resetClickSequence}
       className="room-crossfade relative flex min-h-[calc(100vh-4rem)] w-full flex-col items-center justify-center bg-[#120e0b] px-3 py-4 sm:px-6 sm:py-5"
     >
       {/* Dominant 16:9 Playable 2.5D Diorama Stage */}
@@ -285,6 +486,7 @@ export function DioramaStage({
         aria-label={`${room.roomTitle} interactive diorama`}
         data-testid={`diorama-stage-${room.id}`}
         data-debug-hitboxes={debugHitboxes ? 'true' : 'false'}
+        data-sequence-step={room.secretSequence ? String(sequenceStepDebug) : undefined}
         onMouseMove={handleStageMouseMove}
         onMouseLeave={handleStageMouseLeave}
         className="relative aspect-[16/9] w-full max-w-[1380px] overflow-hidden rounded-sm border border-[rgba(197,155,83,0.35)] bg-[#120e0b] shadow-[0_28px_80px_rgba(0,0,0,0.78)] max-h-[calc(100vh-6.25rem)]"
@@ -307,13 +509,17 @@ export function DioramaStage({
             className="h-full w-full select-none object-cover"
           />
 
-          {/* Subtle Atmospheric Moonlight Beam & Warm Candle Vignette */}
+          {/* Subtle Atmospheric Lighting & Warm Candle Vignette */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'radial-gradient(ellipse 30% 60% at 59% 38%, rgba(212, 224, 238, 0.08) 0%, transparent 72%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 62%, rgba(18, 14, 11, 0.5) 100%)',
+                room.id === 'library'
+                  ? 'radial-gradient(ellipse 30% 60% at 59% 38%, rgba(212, 224, 238, 0.08) 0%, transparent 72%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 62%, rgba(18, 14, 11, 0.5) 100%)'
+                  : room.id === 'foyer'
+                    ? 'radial-gradient(ellipse 26% 42% at 62% 28%, rgba(212, 224, 238, 0.07) 0%, transparent 72%), radial-gradient(ellipse 40% 34% at 50% 24%, rgba(242, 186, 98, 0.07) 0%, transparent 74%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 62%, rgba(18, 14, 11, 0.48) 100%)'
+                    : 'radial-gradient(ellipse 32% 45% at 59% 60%, rgba(238, 148, 62, 0.09) 0%, transparent 72%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 62%, rgba(18, 14, 11, 0.48) 100%)',
             }}
           />
 
@@ -331,7 +537,7 @@ export function DioramaStage({
 
           {/* Diegetic Project Hitboxes (Invisible until hovered/focused or Debug H toggled) */}
           {room.hotspots.map((hotspot) => {
-            if (!hotspot.hitbox) return null;
+            if (!hotspot.hitbox || hotspot.hiddenFromStage) return null;
             const isHovered = hoveredId === hotspot.id;
             const hb = hotspot.hitbox;
             return (
@@ -340,7 +546,13 @@ export function DioramaStage({
                 type="button"
                 data-testid={`hitbox-${hotspot.id}`}
                 aria-label={`Inspect: ${hotspot.hotspotLabel} — ${hotspot.title}`}
-                onClick={() => onSelectHotspot(hotspot)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.detail > 0) {
+                    e.currentTarget.blur();
+                  }
+                  handleHotspotClick(hotspot);
+                }}
                 onMouseEnter={(e) => handleHotspotEnter(hotspot, e)}
                 onMouseMove={(e) => handleHotspotEnter(hotspot, e)}
                 onMouseLeave={() => clearHover(hotspot.id)}
@@ -362,7 +574,7 @@ export function DioramaStage({
                   zIndex: hb.zIndex ?? 15,
                   borderRadius: hb.borderRadius ?? '12%',
                 }}
-                className={`group absolute cursor-pointer transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53] ${
+                className={`group absolute cursor-pointer select-none transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53] ${
                   debugHitboxes
                     ? 'border-2 border-dashed border-[#e08a42] bg-[#e08a42]/14'
                     : 'border border-transparent bg-transparent'
@@ -381,7 +593,7 @@ export function DioramaStage({
                 {debugHitboxes && (
                   <span
                     className={`pointer-events-none absolute top-1 rounded-xs bg-[#120e0b]/92 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-[#e9dec9] shadow-sm ${
-                      hb.left > 75 ? 'right-3 text-right' : 'left-1 text-left'
+                      hb.left > 84 ? 'right-8 text-right' : 'left-1 text-left'
                     }`}
                   >
                     <span className="block text-[#e08a42]">{hotspot.hotspotLabel}</span>
@@ -398,8 +610,22 @@ export function DioramaStage({
           {room.doorways?.map((doorway) => {
             if (!doorway.hitbox) return null;
             const doorId = `door-${doorway.target}`;
+            const traceKey = `${room.id}-${doorway.target}`;
             const isHovered = hoveredId === doorId;
             const hb = doorway.hitbox;
+            const activeTrace =
+              doorway.activationMode === 'circle-trace' && traceVisual?.key === traceKey
+                ? traceVisual
+                : null;
+            const traceProgress = activeTrace?.progress ?? 0;
+
+            const glowClass =
+              doorway.glowStyle === 'ember'
+                ? 'diegetic-ember-glow'
+                : doorway.isSecret
+                  ? 'diegetic-glow'
+                  : 'diegetic-door-glow';
+
             const sharedStyle = {
               left: `${hb.left}%`,
               top: `${hb.top}%`,
@@ -408,7 +634,7 @@ export function DioramaStage({
               zIndex: hb.zIndex ?? 15,
               borderRadius: hb.borderRadius ?? '18% 18% 0 0',
             };
-            const sharedClassName = `group absolute block cursor-pointer transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53] ${
+            const sharedClassName = `group absolute block cursor-pointer select-none transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53] ${
               debugHitboxes
                 ? doorway.isSecret
                   ? 'border-2 border-dashed border-[#c59b53] bg-[#c59b53]/18'
@@ -416,23 +642,130 @@ export function DioramaStage({
                 : 'border border-transparent bg-transparent'
             }`;
 
+            const circle1Progress = Math.min(1, traceProgress * 2);
+            const circle2Progress = Math.max(0, (traceProgress - 0.5) * 2);
+            const innerCircumference = 2 * Math.PI * 29;
+            const outerCircumference = 2 * Math.PI * 38;
+            const sparkX = activeTrace ? 50 + Math.cos(activeTrace.angleRad) * 33.5 : 50;
+            const sparkY = activeTrace ? 54 + Math.sin(activeTrace.angleRad) * 33.5 : 54;
+
+            const debugSuffix =
+              doorway.activationMode === 'circle-trace'
+                ? ' (2○)'
+                : doorway.requiredClicks && doorway.requiredClicks > 1
+                  ? ` (${doorway.requiredClicks}×)`
+                  : '';
+
             const innerContent = (
               <>
                 {/* Warm Feathered Illumination */}
                 <span
                   aria-hidden="true"
-                  style={{ borderRadius: hb.borderRadius ?? '18% 18% 0 0' }}
-                  className={`${
-                    doorway.isSecret ? 'diegetic-glow' : 'diegetic-door-glow'
-                  } pointer-events-none absolute inset-0 transition-opacity duration-200 ${
-                    isHovered ? 'opacity-100' : 'opacity-0'
-                  }`}
+                  style={{
+                    borderRadius: hb.borderRadius ?? '18% 18% 0 0',
+                    opacity: isHovered ? Math.min(1, 0.78 + traceProgress * 0.22) : 0,
+                  }}
+                  className={`${glowClass} pointer-events-none absolute inset-0 transition-opacity duration-200`}
                 />
+
+                {/* Subtle Ember/Rune Feedback while tracing circles inside the hearth */}
+                {doorway.activationMode === 'circle-trace' && traceProgress > 0.03 && (
+                  <svg
+                    aria-hidden="true"
+                    data-testid="fireplace-ember-trace"
+                    data-progress={traceProgress.toFixed(2)}
+                    viewBox="0 0 100 100"
+                    className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                  >
+                    <defs>
+                      <filter id="ember-rune-blur" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="1.8" result="blur" />
+                        <feMerge>
+                          <feMergeNode in="blur" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
+
+                    {/* Faint dashed arcane guide track */}
+                    <circle
+                      cx="50"
+                      cy="54"
+                      r="29"
+                      fill="none"
+                      stroke="rgba(246, 198, 108, 0.22)"
+                      strokeWidth="1"
+                      strokeDasharray="3 4"
+                    />
+
+                    {/* Circle 1 progress: warm glowing ember arc */}
+                    <circle
+                      cx="50"
+                      cy="54"
+                      r="29"
+                      fill="none"
+                      stroke="#f2a654"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeDasharray={innerCircumference}
+                      strokeDashoffset={innerCircumference * (1 - circle1Progress)}
+                      transform="rotate(-90 50 54)"
+                      filter="url(#ember-rune-blur)"
+                      opacity={0.45 + circle1Progress * 0.5}
+                    />
+
+                    {/* Circle 2 progress: outer golden arcane halo */}
+                    {circle2Progress > 0.01 && (
+                      <circle
+                        cx="50"
+                        cy="54"
+                        r="38"
+                        fill="none"
+                        stroke="#f8d48b"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeDasharray={outerCircumference}
+                        strokeDashoffset={outerCircumference * (1 - circle2Progress)}
+                        transform="rotate(-90 50 54)"
+                        filter="url(#ember-rune-blur)"
+                        opacity={0.4 + circle2Progress * 0.6}
+                      />
+                    )}
+
+                    {/* Eight subtle ember rune pips illuminating sequentially */}
+                    {RUNE_DOT_ANGLES.map((deg, idx) => {
+                      const threshold = (idx + 1) / RUNE_DOT_ANGLES.length;
+                      const lit = traceProgress >= threshold * 0.92;
+                      const rad = ((deg - 90) * Math.PI) / 180;
+                      const rx = 50 + Math.cos(rad) * 33.5;
+                      const ry = 54 + Math.sin(rad) * 33.5;
+                      return (
+                        <circle
+                          key={deg}
+                          cx={rx}
+                          cy={ry}
+                          r={lit ? 1.8 : 1.1}
+                          fill={lit ? '#ffdfa0' : 'rgba(224, 138, 66, 0.35)'}
+                          filter={lit ? 'url(#ember-rune-blur)' : undefined}
+                        />
+                      );
+                    })}
+
+                    {/* Live glowing ember spark tracking cursor angle */}
+                    <circle
+                      cx={sparkX}
+                      cy={sparkY}
+                      r="2.6"
+                      fill="#fff0c8"
+                      filter="url(#ember-rune-blur)"
+                    />
+                  </svg>
+                )}
 
                 {debugHitboxes && (
                   <span
                     className={`pointer-events-none absolute top-1 rounded-xs bg-[#120e0b]/92 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-[#e9dec9] shadow-sm ${
-                      hb.left > 75 ? 'right-4 text-right' : 'left-1 text-left'
+                      hb.left > 84 ? 'right-8 text-right' : 'left-1 text-left'
                     }`}
                   >
                     <span
@@ -441,10 +774,7 @@ export function DioramaStage({
                       }`}
                     >
                       {doorway.doorLabel ?? doorway.label}
-                      {doorway.requiredClicks && doorway.requiredClicks > 1
-                        ? ` (${doorway.requiredClicks}×)`
-                        : ''}{' '}
-                      → #/{doorway.target}
+                      {debugSuffix} → #/{doorway.target}
                     </span>
                     <span className="block text-[9px] text-[#a8967c]">
                       L:{hb.left}% T:{hb.top}% · {hb.width}×{hb.height}%
@@ -460,11 +790,29 @@ export function DioramaStage({
                   key={doorway.target}
                   type="button"
                   data-testid={`hitbox-secret-${doorway.target}`}
-                  aria-label="Upper-left balcony corner"
+                  data-trace-progress={
+                    doorway.activationMode === 'circle-trace'
+                      ? traceProgress.toFixed(2)
+                      : undefined
+                  }
+                  aria-label={doorway.ariaLabel ?? doorway.doorLabel ?? 'Hidden passage'}
+                  onDragStart={(e) => e.preventDefault()}
                   onClick={() => handleDoorwayActivate(doorway)}
                   onMouseEnter={(e) => handleDoorwayEnter(doorway, e)}
                   onMouseMove={(e) => handleDoorwayEnter(doorway, e)}
-                  onMouseLeave={() => clearHover(doorId)}
+                  onPointerMove={(e) => handleCircleTracePointerMove(doorway, e)}
+                  onPointerLeave={() => {
+                    if (doorway.activationMode === 'circle-trace') {
+                      resetCircleTrace(traceKey);
+                    }
+                    clearHover(doorId);
+                  }}
+                  onMouseLeave={() => {
+                    if (doorway.activationMode === 'circle-trace') {
+                      resetCircleTrace(traceKey);
+                    }
+                    clearHover(doorId);
+                  }}
                   onFocus={() => {
                     setHoveredId(doorId);
                     setFloatingLabel(null);
@@ -486,6 +834,8 @@ export function DioramaStage({
                 aria-label={`Enter: ${doorway.label} (${doorway.doorLabel ?? doorway.wingNote})`}
                 onClick={(e) => {
                   e.preventDefault();
+                  e.stopPropagation();
+                  resetClickSequence();
                   handleDoorwayActivate(doorway);
                 }}
                 onMouseEnter={(e) => handleDoorwayEnter(doorway, e)}
@@ -510,9 +860,86 @@ export function DioramaStage({
               </a>
             );
           })}
+
+          {/* Secret Ordered Sequence Nodes (e.g. Blue Armor -> Gold Armor -> Portrait; glow on hover, no tooltip) */}
+          {room.secretSequence?.nodes.map((node) => {
+            const nodeHoverKey = `seq-${node.id}`;
+            const isHovered = hoveredId === nodeHoverKey;
+            const hb = node.hitbox;
+            const stepIndex = room.secretSequence?.order.indexOf(node.id) ?? -1;
+            return (
+              <button
+                key={node.id}
+                type="button"
+                data-testid={`hitbox-seq-${node.id}`}
+                aria-label={node.ariaLabel}
+                onDragStart={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.detail > 0) {
+                    e.currentTarget.blur();
+                  }
+                  handleSequenceNodeClick(node.id);
+                }}
+                onMouseEnter={(e) => {
+                  setHoveredId(nodeHoverKey);
+                  updateCursorPosition(e.clientX, e.clientY);
+                  setFloatingLabel(null);
+                }}
+                onMouseMove={(e) => {
+                  setHoveredId(nodeHoverKey);
+                  updateCursorPosition(e.clientX, e.clientY);
+                  setFloatingLabel(null);
+                }}
+                onMouseLeave={() => clearHover(nodeHoverKey)}
+                onFocus={() => {
+                  setHoveredId(nodeHoverKey);
+                  setFloatingLabel(null);
+                }}
+                onBlur={() => clearHover(nodeHoverKey)}
+                style={{
+                  left: `${hb.left}%`,
+                  top: `${hb.top}%`,
+                  width: `${hb.width}%`,
+                  height: `${hb.height}%`,
+                  zIndex: hb.zIndex ?? 16,
+                  borderRadius: hb.borderRadius ?? '16%',
+                }}
+                className={`group absolute block cursor-pointer select-none transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53] ${
+                  debugHitboxes
+                    ? 'border-2 border-dashed border-[#c59b53] bg-[#c59b53]/18'
+                    : 'border border-transparent bg-transparent'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{ borderRadius: hb.borderRadius ?? '16%' }}
+                  className={`diegetic-glow pointer-events-none absolute inset-0 transition-opacity duration-200 ${
+                    isHovered ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+
+                {debugHitboxes && (
+                  <span
+                    className={`pointer-events-none absolute top-1 rounded-xs bg-[#120e0b]/92 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-[#e9dec9] shadow-sm ${
+                      hb.left > 84 ? 'right-8 text-right' : 'left-1 text-left'
+                    }`}
+                  >
+                    <span className="block text-[#c59b53]">
+                      {node.label}
+                      {stepIndex >= 0 ? ` (#${stepIndex + 1})` : ''}
+                    </span>
+                    <span className="block text-[9px] text-[#a8967c]">
+                      L:{hb.left}% T:{hb.top}% · {hb.width}×{hb.height}%
+                    </span>
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Soft Drifting Dust Motes in the Moonlight (Higher foreground parallax depth) */}
+        {/* Soft Drifting Dust Motes (Moonlight in Library; Warm Amber/Ember in Arcade) */}
         <div
           ref={motesRef}
           aria-hidden="true"
@@ -520,6 +947,19 @@ export function DioramaStage({
           className="pointer-events-none absolute -inset-4 z-25 overflow-hidden will-change-transform"
         >
           {dustMotes.map((mote) => {
+            const bgColor =
+              mote.warmth === 'moonlight'
+                ? 'rgba(232, 238, 246, 0.85)'
+                : mote.warmth === 'ember'
+                  ? 'rgba(246, 152, 74, 0.85)'
+                  : 'rgba(236, 194, 122, 0.82)';
+            const glowShadow =
+              mote.warmth === 'moonlight'
+                ? '0 0 6px rgba(214, 228, 246, 0.55)'
+                : mote.warmth === 'ember'
+                  ? '0 0 7px rgba(235, 118, 42, 0.55)'
+                  : '0 0 6px rgba(224, 138, 66, 0.45)';
+
             const moteStyle = {
               left: `${mote.leftPercent}%`,
               top: `${mote.topPercent}%`,
@@ -530,14 +970,8 @@ export function DioramaStage({
               '--mote-dx': `${mote.driftX}px`,
               '--mote-dy': `${mote.driftY}px`,
               '--mote-opacity': String(mote.opacity),
-              backgroundColor:
-                mote.warmth === 'moonlight'
-                  ? 'rgba(232, 238, 246, 0.85)'
-                  : 'rgba(232, 186, 114, 0.8)',
-              boxShadow:
-                mote.warmth === 'moonlight'
-                  ? '0 0 6px rgba(214, 228, 246, 0.55)'
-                  : '0 0 6px rgba(224, 138, 66, 0.45)',
+              backgroundColor: bgColor,
+              boxShadow: glowShadow,
             } as CSSProperties;
 
             return (
@@ -550,7 +984,7 @@ export function DioramaStage({
           })}
         </div>
 
-        {/* Floating Cursor Label (Only visible when hovering/focusing an interactive object or doorway) */}
+        {/* Floating Cursor Label (Only visible when hovering/focusing a non-secret object or doorway) */}
         {floatingLabel && (
           <div
             role="status"
@@ -610,21 +1044,26 @@ export function DioramaStage({
           Inspect in {room.roomTitle}
         </p>
         <div className="grid grid-cols-1 gap-2">
-          {room.hotspots.map((hotspot) => (
-            <button
-              key={hotspot.id}
-              type="button"
-              onClick={() => onSelectHotspot(hotspot)}
-              className="flex min-h-[48px] w-full flex-col items-start rounded-sm border border-[rgba(197,155,83,0.32)] bg-[#1c1511] px-4 py-3 text-left transition-colors hover:border-[#c59b53]"
-            >
-              <span className="font-display text-lg font-semibold text-[#e9dec9]">
-                {hotspot.hotspotLabel}
-              </span>
-              <span className="mt-0.5 font-mono text-[11px] text-[#a8967c]">
-                {hotspot.title}
-              </span>
-            </button>
-          ))}
+          {room.hotspots
+            .filter((hotspot) => !hotspot.hiddenFromStage)
+            .map((hotspot) => (
+              <button
+                key={hotspot.id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectHotspot(hotspot);
+                }}
+                className="flex min-h-[48px] w-full flex-col items-start rounded-sm border border-[rgba(197,155,83,0.32)] bg-[#1c1511] px-4 py-3 text-left transition-colors hover:border-[#c59b53]"
+              >
+                <span className="font-display text-lg font-semibold text-[#e9dec9]">
+                  {hotspot.hotspotLabel}
+                </span>
+                <span className="mt-0.5 font-mono text-[11px] text-[#a8967c]">
+                  {hotspot.title}
+                </span>
+              </button>
+            ))}
         </div>
 
         {room.doorways && room.doorways.some((d) => !d.isSecret) && (
@@ -660,6 +1099,14 @@ export function DioramaStage({
           </div>
         )}
       </section>
+
+      {/* Parchment/Storybook Confirmation Note for Secret Passages */}
+      <SecretPassageModal
+        open={secretPromptDoorway !== null}
+        promptText={secretPromptDoorway?.confirmPrompt ?? 'You Found a Secret Passage! Enter?'}
+        onConfirm={handleConfirmSecretPassage}
+        onDecline={handleDeclineSecretPassage}
+      />
     </main>
   );
 }

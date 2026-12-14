@@ -134,6 +134,29 @@ h4,
   mix-blend-mode: screen;
 }
 
+.diegetic-ember-glow {
+  background: radial-gradient(
+    ellipse 58% 56% at 50% 58%,
+    rgba(255, 198, 108, 0.44) 0%,
+    rgba(232, 126, 48, 0.26) 42%,
+    rgba(197, 114, 46, 0.08) 68%,
+    transparent 86%
+  );
+  filter: blur(11px);
+  mix-blend-mode: screen;
+}
+
+.parchment-note {
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 25%, rgba(255, 250, 238, 0.55) 0%, transparent 70%),
+    linear-gradient(180deg, #f3e7cf 0%, #e7d4b1 56%, #dcc297 100%);
+  border: 1px solid rgba(124, 87, 36, 0.75);
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.82),
+    inset 0 0 28px rgba(128, 86, 36, 0.24),
+    inset 0 1px 0 rgba(255, 250, 238, 0.72);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .room-crossfade,
   .dust-mote {

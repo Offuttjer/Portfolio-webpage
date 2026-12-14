@@ -1,13 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  advanceCircleTrace,
+  advanceClickSequence,
   advanceSecretClickSequence,
+  CIRCLE_TRACE_TARGET_DEG,
   clampTooltipPosition,
   computeTargetParallax,
+  createInitialCircleTraceState,
   CROSSFADE_HALF_MS,
   CROSSFADE_TOTAL_MS,
   DEFAULT_PARALLAX_CONFIG,
+  generateFoyerDustMotes,
   generateMoonlightDustMotes,
+  generateWarmDustMotes,
+  getSecretPassageKey,
+  markSecretPassagePromptSeen,
+  shouldShowSecretPassagePrompt,
   stepDampedParallax,
 } from './diorama';
 import { ASSET_MANIFEST } from '../config/assetManifest';
@@ -60,6 +69,72 @@ test('advanceSecretClickSequence requires three rapid clicks and resets after ti
   assert.equal(c3.count, 0);
 });
 
+test('advanceCircleTrace activates after ~2 full circles in either CW or CCW direction', () => {
+  const cx = 100;
+  const cy = 100;
+  const r = 40;
+
+  // Clockwise 2 circles (step 30 deg = 24 steps = 720 deg; threshold 680 deg triggers around step 23)
+  let cwState = createInitialCircleTraceState();
+  let cwCompletedAtStep = -1;
+  for (let i = 0; i <= 24; i++) {
+    const rad = (i * 30 * Math.PI) / 180;
+    const res = advanceCircleTrace(
+      cwState,
+      cx + Math.cos(rad) * r,
+      cy + Math.sin(rad) * r,
+      cx,
+      cy,
+      CIRCLE_TRACE_TARGET_DEG
+    );
+    cwState = res;
+    if (res.completed && cwCompletedAtStep === -1) {
+      cwCompletedAtStep = i;
+    }
+  }
+  assert.equal(cwState.completed, true);
+  assert.ok(cwCompletedAtStep >= 22 && cwCompletedAtStep <= 24);
+
+  // Counter-clockwise 2 circles
+  let ccwState = createInitialCircleTraceState();
+  for (let i = 0; i <= 24; i++) {
+    const rad = (-i * 30 * Math.PI) / 180;
+    ccwState = advanceCircleTrace(
+      ccwState,
+      cx + Math.cos(rad) * r,
+      cy + Math.sin(rad) * r,
+      cx,
+      cy,
+      CIRCLE_TRACE_TARGET_DEG
+    );
+  }
+  assert.equal(ccwState.completed, true);
+});
+
+test('advanceCircleTrace ignores center jitter and back-and-forth wiggling without false triggers', () => {
+  const cx = 100;
+  const cy = 100;
+  let state = createInitialCircleTraceState();
+
+  // Wiggle back and forth between 0° and 45° repeatedly
+  for (let i = 0; i < 30; i++) {
+    const angle = i % 2 === 0 ? 0 : Math.PI / 4;
+    state = advanceCircleTrace(
+      state,
+      cx + Math.cos(angle) * 35,
+      cy + Math.sin(angle) * 35,
+      cx,
+      cy
+    );
+  }
+  assert.equal(state.completed, false);
+
+  // Dead-center jitter does not advance progress
+  const before = state.cumulativeRad;
+  const afterCenter = advanceCircleTrace(state, cx + 2, cy - 2, cx, cy);
+  assert.equal(afterCenter.cumulativeRad, before);
+});
+
 test('clampTooltipPosition prevents cursor tooltip from clipping stage edges', () => {
   const nearRightEdge = clampTooltipPosition(1190, 20, 1200, 675, 220, 42);
   assert.ok(nearRightEdge.x + 220 <= 1200 - 14);
@@ -70,7 +145,7 @@ test('clampTooltipPosition prevents cursor tooltip from clipping stage edges', (
   assert.ok(nearLeftBottom.y + 42 <= 675 - 14);
 });
 
-test('generateMoonlightDustMotes returns deterministic motes inside viewport bounds', () => {
+test('dust mote generators return deterministic motes inside viewport bounds', () => {
   const a = generateMoonlightDustMotes(28);
   const b = generateMoonlightDustMotes(28);
   assert.equal(a.length, 28);
@@ -79,17 +154,109 @@ test('generateMoonlightDustMotes returns deterministic motes inside viewport bou
     assert.ok(mote.leftPercent >= 4 && mote.leftPercent <= 96);
     assert.ok(mote.topPercent >= 6 && mote.topPercent <= 92);
   }
+
+  const warmA = generateWarmDustMotes(28);
+  const warmB = generateWarmDustMotes(28);
+  assert.equal(warmA.length, 28);
+  assert.deepEqual(warmA, warmB);
+  assert.ok(warmA.every((m) => m.warmth === 'candle' || m.warmth === 'ember'));
+
+  const foyerA = generateFoyerDustMotes(28);
+  const foyerB = generateFoyerDustMotes(28);
+  assert.equal(foyerA.length, 28);
+  assert.deepEqual(foyerA, foyerB);
 });
 
-test('Library ASSET_MANIFEST and diegetic hitboxes including secret Arcade passage are wired cleanly', () => {
+test('Foyer, Arcade, and Library ASSET_MANIFEST and diegetic hitboxes are wired cleanly', () => {
+  assert.equal(ASSET_MANIFEST.rooms.foyer.midground, './assets/Foyer.jpg.jpeg');
+  assert.equal(ASSET_MANIFEST.rooms.arcade.midground, './assets/Arcade%20with%20map.jpg.jpeg');
   assert.equal(ASSET_MANIFEST.rooms.library.midground, './assets/library_mid.jpeg');
-  assert.equal(ASSET_MANIFEST.rooms.foyer.midground, null);
+  assert.equal(ASSET_MANIFEST.rooms.theater.midground, null);
+
+  const foyer = ROOM_CONFIGS.foyer;
+  assert.equal(foyer.hotspots.length, 2);
+  const portrait = foyer.hotspots.find((h) => h.id === 'bio-resume-folio');
+  assert.ok(portrait?.hitbox);
+  assert.ok(portrait.plannedElements.some((el) => /GitHub/i.test(el)));
+  const safeStub = foyer.hotspots.find((h) => h.id === 'hidden-safe-stub');
+  assert.equal(safeStub?.hiddenFromStage, true);
+  assert.equal(foyer.doorways?.length, 3);
+  assert.deepEqual(
+    foyer.doorways?.map((d) => d.target),
+    ['library', 'theater', 'arcade']
+  );
+  assert.deepEqual(foyer.secretSequence?.order, [
+    'blue-armor',
+    'gold-armor',
+    'bio-resume-folio',
+  ]);
+  assert.equal(foyer.secretSequence?.unlockHotspotId, 'hidden-safe-stub');
+
   const library = ROOM_CONFIGS.library;
   assert.equal(library.hotspots.length, 4);
   assert.equal(library.doorways?.length, 3);
-  const secret = library.doorways?.find((d) => d.isSecret);
-  assert.ok(secret);
-  assert.equal(secret.target, 'arcade');
-  assert.equal(secret.requiredClicks, 3);
-  assert.equal(secret.hideTooltip, true);
+  const librarySecret = library.doorways?.find((d) => d.isSecret);
+  assert.ok(librarySecret);
+  assert.equal(librarySecret.target, 'arcade');
+  assert.equal(librarySecret.requiredClicks, 3);
+  assert.equal(librarySecret.hideTooltip, true);
+  assert.equal(librarySecret.confirmPrompt, 'You Found a Secret Passage! Enter?');
+
+  const arcade = ROOM_CONFIGS.arcade;
+  assert.equal(arcade.hotspots.length, 4);
+  assert.ok(arcade.hotspots.every((h) => Boolean(h.hitbox)));
+  assert.equal(arcade.doorways?.length, 3);
+  const fireplaceSecret = arcade.doorways?.find((d) => d.isSecret);
+  assert.ok(fireplaceSecret);
+  assert.equal(fireplaceSecret.target, 'library');
+  assert.equal(fireplaceSecret.activationMode, 'circle-trace');
+  assert.equal(fireplaceSecret.hideTooltip, true);
+  assert.equal(fireplaceSecret.confirmPrompt, 'You Found a Secret Passage! Enter?');
+});
+
+test('advanceClickSequence unlocks strictly on blue-armor -> gold-armor -> portrait and resets on any other click', () => {
+  const order = ['blue-armor', 'gold-armor', 'bio-resume-folio'];
+
+  // Correct order completes on 3rd click
+  const s1 = advanceClickSequence(0, 'blue-armor', order);
+  assert.deepEqual(s1, { nextStep: 1, matched: true, completed: false });
+  const s2 = advanceClickSequence(s1.nextStep, 'gold-armor', order);
+  assert.deepEqual(s2, { nextStep: 2, matched: true, completed: false });
+  const s3 = advanceClickSequence(s2.nextStep, 'bio-resume-folio', order);
+  assert.deepEqual(s3, { nextStep: 0, matched: true, completed: true });
+
+  // Intervening background click resets progress to 0
+  const afterBlue = advanceClickSequence(0, 'blue-armor', order);
+  const afterGold = advanceClickSequence(afterBlue.nextStep, 'gold-armor', order);
+  const afterBackground = advanceClickSequence(afterGold.nextStep, null, order);
+  assert.deepEqual(afterBackground, { nextStep: 0, matched: false, completed: false });
+  const afterPortrait = advanceClickSequence(afterBackground.nextStep, 'bio-resume-folio', order);
+  assert.equal(afterPortrait.completed, false);
+
+  // Wrong order (gold -> blue -> portrait) does not complete
+  const w1 = advanceClickSequence(0, 'gold-armor', order);
+  assert.equal(w1.nextStep, 0);
+  const w2 = advanceClickSequence(w1.nextStep, 'blue-armor', order);
+  assert.equal(w2.nextStep, 1);
+  const w3 = advanceClickSequence(w2.nextStep, 'bio-resume-folio', order);
+  assert.deepEqual(w3, { nextStep: 0, matched: false, completed: false });
+});
+
+test('secret passage confirmation note shows once per passage and never repeats afterward', () => {
+  const prompt = 'You Found a Secret Passage! Enter?';
+  const libraryKey = getSecretPassageKey('library', 'arcade');
+  const arcadeKey = getSecretPassageKey('arcade', 'library');
+
+  let seen = new Set<string>();
+  assert.equal(shouldShowSecretPassagePrompt(seen, libraryKey, prompt), true);
+  assert.equal(shouldShowSecretPassagePrompt(seen, arcadeKey, prompt), true);
+
+  seen = markSecretPassagePromptSeen(seen, libraryKey);
+  assert.equal(shouldShowSecretPassagePrompt(seen, libraryKey, prompt), false);
+  assert.equal(shouldShowSecretPassagePrompt(seen, arcadeKey, prompt), true);
+
+  seen = markSecretPassagePromptSeen(seen, arcadeKey);
+  assert.equal(shouldShowSecretPassagePrompt(seen, libraryKey, prompt), false);
+  assert.equal(shouldShowSecretPassagePrompt(seen, arcadeKey, prompt), false);
+  assert.equal(shouldShowSecretPassagePrompt(new Set(), libraryKey, undefined), false);
 });

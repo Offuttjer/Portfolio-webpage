@@ -25,8 +25,8 @@ export interface AssetManifest {
  */
 export const ASSET_MANIFEST: AssetManifest = {
   rooms: {
-    foyer: { midground: null, foreground: null },
-    arcade: { midground: null, foreground: null },
+    foyer: { midground: './assets/Foyer.jpg.jpeg', foreground: null },
+    arcade: { midground: './assets/Arcade%20with%20map.jpg.jpeg', foreground: null },
     theater: { midground: null, foreground: null },
     library: { midground: './assets/library_mid.jpeg', foreground: null },
   },

@@ -32,6 +32,7 @@ export interface ProjectPlaceholderSlot {
     y: number; // percentage 0..100
   };
   hitbox?: DiegeticHitbox;
+  hiddenFromStage?: boolean;
   kind: 'project' | 'safe-stub';
 }
 
@@ -47,8 +48,26 @@ export interface DoorwayLink {
   };
   hitbox?: DiegeticHitbox;
   requiredClicks?: number;
+  activationMode?: 'click' | 'multi-click' | 'circle-trace';
+  circleTraceTargetDeg?: number;
+  confirmPrompt?: string;
+  ariaLabel?: string;
+  glowStyle?: 'gold' | 'door' | 'ember';
   hideTooltip?: boolean;
   isSecret?: boolean;
+}
+
+export interface SecretSequenceNode {
+  id: string;
+  label: string;
+  ariaLabel: string;
+  hitbox: DiegeticHitbox;
+}
+
+export interface SecretSequenceConfig {
+  order: string[];
+  unlockHotspotId: string;
+  nodes: SecretSequenceNode[];
 }
 
 export interface RoomConfig {
@@ -61,6 +80,7 @@ export interface RoomConfig {
   foreground: RoomLayerPlaceholder;
   hotspots: ProjectPlaceholderSlot[];
   doorways?: DoorwayLink[];
+  secretSequence?: SecretSequenceConfig;
 }
 
 export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
@@ -85,38 +105,34 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'bio-resume-folio',
         room: 'foyer',
         hotspotLabel: 'Ornate Portrait',
-        placeholderTag: '[PROJECT PLACEHOLDER: Bio & Resume Folio]',
-        title: 'Bio & Resume Folio',
-        subtitle: 'Ornate Portrait · Identity & Credentials',
+        placeholderTag: '[PROJECT PLACEHOLDER: Bio, Resume, GitHub & Contact Folio]',
+        title: 'Bio, Resume & Contact Folio',
+        subtitle: 'Ornate Portrait · Identity, Credentials & Studio Links',
         speedrunCategory: null,
         summary:
-          'Placeholder folio for Jeremy Offutt’s studio bio, real portrait photography, and downloadable Resume PDF.',
-        expectedAssets: ['jeremy_real_photo.webp', 'Jeremy_Offutt_Resume.pdf'],
+          'Combined studio folio for Jeremy Offutt’s biography, real portrait photography, downloadable Resume PDF, GitHub repositories, LinkedIn profile, and direct studio contact links.',
+        expectedAssets: [
+          'jeremy_real_photo.webp',
+          'Jeremy_Offutt_Resume.pdf',
+          'GitHub, LinkedIn & direct studio email links',
+        ],
         plannedElements: [
           'Real portrait frame (reads from ASSET_MANIFEST.media.realPortrait)',
           'Editorial studio bio spanning CS, Game Design, XR, and Writing',
           'Downloadable Resume PDF button (reads from ASSET_MANIFEST.media.resumePdf)',
-        ],
-        position: { x: 24, y: 38 },
-        kind: 'project',
-      },
-      {
-        id: 'github-contact',
-        room: 'foyer',
-        hotspotLabel: 'Guestbook Pedestal',
-        placeholderTag: '[PROJECT PLACEHOLDER: GitHub & Contact]',
-        title: 'GitHub & Contact',
-        subtitle: 'Guestbook Pedestal · Studio Inquiries',
-        speedrunCategory: null,
-        summary:
-          'Placeholder folio for GitHub repositories, LinkedIn profile, and direct studio contact links.',
-        expectedAssets: ['External profile links & studio contact card'],
-        plannedElements: [
           'GitHub profile & pinned repositories link slot',
           'LinkedIn profile link slot',
           'Direct email contact action slot',
         ],
-        position: { x: 52, y: 58 },
+        position: { x: 50, y: 57 },
+        hitbox: {
+          left: 46,
+          top: 49,
+          width: 8.5,
+          height: 20,
+          zIndex: 18,
+          borderRadius: '6%',
+        },
         kind: 'project',
       },
       {
@@ -125,7 +141,7 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         hotspotLabel: 'Crooked Tapestry',
         placeholderTag: '[PROJECT PLACEHOLDER: Hidden Safe — Stub Only]',
         title: 'Hidden Safe — Stub Only',
-        subtitle: 'Crooked Tapestry · Future 3-Clue Easter Egg',
+        subtitle: 'Crooked Tapestry · Unlocked via Armor & Portrait Sequence',
         speedrunCategory: null,
         summary:
           'Stubbed modal shell reserved for the future 3-clue Hidden Safe puzzle. Safe logic is intentionally unbuilt in Phase 1.',
@@ -135,32 +151,92 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'Reserved vault interface container — no puzzle logic implemented yet',
         ],
         position: { x: 78, y: 38 },
+        hiddenFromStage: true,
         kind: 'safe-stub',
       },
     ],
     doorways: [
       {
-        target: 'arcade',
-        label: 'The Arcane Arcade',
-        wingNote: 'Wing II · Clockwork Parlor & Code',
-        emoji: '🕹️',
-        position: { x: 22, y: 74 },
+        target: 'library',
+        label: 'The Grand Library',
+        doorLabel: 'Left Stone Archway',
+        wingNote: 'Wing IV · Writing & Tactile Craft',
+        emoji: '📚',
+        position: { x: 14, y: 60 },
+        hitbox: {
+          left: 7,
+          top: 42,
+          width: 14.5,
+          height: 39,
+          zIndex: 14,
+          borderRadius: '48% 48% 4% 4%',
+        },
       },
       {
         target: 'theater',
         label: 'The Black Box Theater',
+        doorLabel: 'Balcony Archway',
         wingNote: 'Wing III · XR & Immersive Media',
         emoji: '🎭',
-        position: { x: 52, y: 79 },
+        position: { x: 30, y: 24.5 },
+        hitbox: {
+          left: 25.5,
+          top: 12,
+          width: 9,
+          height: 22,
+          zIndex: 15,
+          borderRadius: '48% 48% 4% 4%',
+        },
       },
       {
-        target: 'library',
-        label: 'The Grand Library',
-        wingNote: 'Wing IV · Writing & Tactile Craft',
-        emoji: '📚',
-        position: { x: 80, y: 74 },
+        target: 'arcade',
+        label: 'The Arcane Arcade',
+        doorLabel: 'Carved Oak Door',
+        wingNote: 'Wing II · Clockwork Parlor & Code',
+        emoji: '🕹️',
+        position: { x: 90, y: 66.5 },
+        hitbox: {
+          left: 83.5,
+          top: 33.5,
+          width: 12.5,
+          height: 58.5,
+          zIndex: 15,
+          borderRadius: '48% 48% 4% 4%',
+        },
       },
     ],
+    secretSequence: {
+      order: ['blue-armor', 'gold-armor', 'bio-resume-folio'],
+      unlockHotspotId: 'hidden-safe-stub',
+      nodes: [
+        {
+          id: 'gold-armor',
+          label: 'Gold Armor',
+          ariaLabel: 'Gold suit of armor',
+          hitbox: {
+            left: 26,
+            top: 48,
+            width: 6.5,
+            height: 23.5,
+            zIndex: 16,
+            borderRadius: '18% 18% 6% 6%',
+          },
+        },
+        {
+          id: 'blue-armor',
+          label: 'Blue Armor',
+          ariaLabel: 'Blue suit of armor',
+          hitbox: {
+            left: 38,
+            top: 49,
+            width: 6,
+            height: 20,
+            zIndex: 16,
+            borderRadius: '18% 18% 6% 6%',
+          },
+        },
+      ],
+    },
   },
 
   arcade: {
@@ -198,6 +274,14 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'GitHub source link placeholder',
         ],
         position: { x: 20, y: 44 },
+        hitbox: {
+          left: 24.5,
+          top: 36.5,
+          width: 13.8,
+          height: 41.5,
+          zIndex: 18,
+          borderRadius: '14% 14% 4% 4%',
+        },
         kind: 'project',
       },
       {
@@ -217,15 +301,23 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'GitHub repository link placeholder',
         ],
         position: { x: 41, y: 48 },
+        hitbox: {
+          left: 37.8,
+          top: 39,
+          width: 11.2,
+          height: 34.5,
+          zIndex: 15,
+          borderRadius: '12% 12% 4% 4%',
+        },
         kind: 'project',
       },
       {
         id: 'random-land-generator',
         room: 'arcade',
-        hotspotLabel: 'Cartography Monitor',
+        hotspotLabel: "Cartographer's Light-Table",
         placeholderTag: '[PROJECT PLACEHOLDER: Random Land Generator]',
         title: 'Random Land Generator',
-        subtitle: 'Cartography Monitor · Procedural Generation',
+        subtitle: "Cartographer's Light-Table · Procedural Generation",
         speedrunCategory: 'games-cs',
         summary:
           'Interactive procedural terrain demo embed slot accompanied by an algorithm breakdown and GitHub repository link.',
@@ -236,6 +328,14 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'GitHub repository link placeholder',
         ],
         position: { x: 63, y: 42 },
+        hitbox: {
+          left: 25.5,
+          top: 72,
+          width: 38.5,
+          height: 28,
+          zIndex: 22,
+          borderRadius: '14% 14% 2% 2%',
+        },
         kind: 'project',
       },
       {
@@ -255,7 +355,72 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'GitHub repository link placeholder',
         ],
         position: { x: 82, y: 54 },
+        hitbox: {
+          left: 77.5,
+          top: 53.5,
+          width: 22.5,
+          height: 46.5,
+          zIndex: 22,
+          borderRadius: '14% 6% 0% 0%',
+        },
         kind: 'project',
+      },
+    ],
+    doorways: [
+      {
+        target: 'foyer',
+        label: 'Grand Foyer',
+        doorLabel: 'Carved Oak Door',
+        wingNote: 'Wing I · Identity & Secrets',
+        emoji: '🏛️',
+        position: { x: 13.5, y: 57 },
+        hitbox: {
+          left: 6.5,
+          top: 28,
+          width: 14,
+          height: 59,
+          zIndex: 14,
+          borderRadius: '48% 48% 4% 4%',
+        },
+      },
+      {
+        target: 'theater',
+        label: 'Black Box Theater',
+        doorLabel: 'Crimson-Draped Stone Archway',
+        wingNote: 'Wing III · XR & Immersive Media',
+        emoji: '🎭',
+        position: { x: 78.5, y: 51 },
+        hitbox: {
+          left: 71.5,
+          top: 31,
+          width: 14.5,
+          height: 40.5,
+          zIndex: 12,
+          borderRadius: '48% 48% 4% 4%',
+        },
+      },
+      {
+        target: 'library',
+        label: 'The Grand Library',
+        doorLabel: 'Stone Fireplace Secret Passage',
+        wingNote: 'Wing IV · Writing & Tactile Craft',
+        emoji: '🔥',
+        position: { x: 59.75, y: 58.75 },
+        hitbox: {
+          left: 50.5,
+          top: 44,
+          width: 18.5,
+          height: 29.5,
+          zIndex: 14,
+          borderRadius: '14% 14% 6% 6%',
+        },
+        activationMode: 'circle-trace',
+        circleTraceTargetDeg: 680,
+        confirmPrompt: 'You Found a Secret Passage! Enter?',
+        ariaLabel: 'Stone fireplace hearth',
+        glowStyle: 'ember',
+        hideTooltip: true,
+        isSecret: true,
       },
     ],
   },
@@ -512,6 +677,10 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           borderRadius: '18%',
         },
         requiredClicks: 3,
+        activationMode: 'multi-click',
+        confirmPrompt: 'You Found a Secret Passage! Enter?',
+        ariaLabel: 'Upper-left balcony corner',
+        glowStyle: 'gold',
         hideTooltip: true,
         isSecret: true,
       },
@@ -550,8 +719,9 @@ export const SPEEDRUN_COLUMNS: SpeedrunColumn[] = [
 ];
 
 export function findProjectById(projectId: string): ProjectPlaceholderSlot | null {
+  const normalizedId = projectId === 'github-contact' ? 'bio-resume-folio' : projectId;
   for (const roomId of ROOM_ORDER) {
-    const match = ROOM_CONFIGS[roomId].hotspots.find((h) => h.id === projectId);
+    const match = ROOM_CONFIGS[roomId].hotspots.find((h) => h.id === normalizedId);
     if (match) return match;
   }
   return null;

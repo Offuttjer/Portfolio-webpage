@@ -44,14 +44,21 @@ test('resolveSpeedrunToggleTarget toggles into speedrun and returns to last visi
   assert.equal(resolveSpeedrunToggleTarget('speedrun', 'library'), 'library');
 });
 
-test('ASSET_MANIFEST matches the asset contract with library midground wired', () => {
-  assert.deepEqual(ASSET_MANIFEST.rooms.foyer, { midground: null, foreground: null });
-  assert.deepEqual(ASSET_MANIFEST.rooms.arcade, { midground: null, foreground: null });
+test('ASSET_MANIFEST matches the asset contract with foyer, arcade, and library midgrounds wired', () => {
+  assert.deepEqual(ASSET_MANIFEST.rooms.foyer, {
+    midground: './assets/Foyer.jpg.jpeg',
+    foreground: null,
+  });
+  assert.deepEqual(ASSET_MANIFEST.rooms.arcade, {
+    midground: './assets/Arcade%20with%20map.jpg.jpeg',
+    foreground: null,
+  });
   assert.deepEqual(ASSET_MANIFEST.rooms.theater, { midground: null, foreground: null });
   assert.deepEqual(ASSET_MANIFEST.rooms.library, {
     midground: './assets/library_mid.jpeg',
     foreground: null,
   });
+  assert.equal(findProjectById('github-contact')?.id, 'bio-resume-folio');
   assert.equal(ASSET_MANIFEST.media.realPortrait, null);
   assert.equal(ASSET_MANIFEST.media.cookbookPhoto, null);
   assert.equal(ASSET_MANIFEST.media.resumePdf, null);
