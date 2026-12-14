@@ -44,11 +44,14 @@ test('resolveSpeedrunToggleTarget toggles into speedrun and returns to last visi
   assert.equal(resolveSpeedrunToggleTarget('speedrun', 'library'), 'library');
 });
 
-test('ASSET_MANIFEST matches the Phase 1 placeholder contract with null slots', () => {
+test('ASSET_MANIFEST matches the asset contract with library midground wired', () => {
   assert.deepEqual(ASSET_MANIFEST.rooms.foyer, { midground: null, foreground: null });
   assert.deepEqual(ASSET_MANIFEST.rooms.arcade, { midground: null, foreground: null });
   assert.deepEqual(ASSET_MANIFEST.rooms.theater, { midground: null, foreground: null });
-  assert.deepEqual(ASSET_MANIFEST.rooms.library, { midground: null, foreground: null });
+  assert.deepEqual(ASSET_MANIFEST.rooms.library, {
+    midground: './assets/library_mid.jpeg',
+    foreground: null,
+  });
   assert.equal(ASSET_MANIFEST.media.realPortrait, null);
   assert.equal(ASSET_MANIFEST.media.cookbookPhoto, null);
   assert.equal(ASSET_MANIFEST.media.resumePdf, null);

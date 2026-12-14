@@ -6,6 +6,15 @@ export interface RoomLayerPlaceholder {
   description: string;
 }
 
+export interface DiegeticHitbox {
+  left: number; // percentage 0..100
+  top: number; // percentage 0..100
+  width: number; // percentage 0..100
+  height: number; // percentage 0..100
+  zIndex?: number;
+  borderRadius?: string;
+}
+
 export interface ProjectPlaceholderSlot {
   id: string;
   room: RoomRouteId;
@@ -22,18 +31,24 @@ export interface ProjectPlaceholderSlot {
     x: number; // percentage 0..100
     y: number; // percentage 0..100
   };
+  hitbox?: DiegeticHitbox;
   kind: 'project' | 'safe-stub';
 }
 
 export interface DoorwayLink {
   target: RoomRouteId;
   label: string;
+  doorLabel?: string;
   wingNote: string;
   emoji: string;
   position: {
     x: number;
     y: number;
   };
+  hitbox?: DiegeticHitbox;
+  requiredClicks?: number;
+  hideTooltip?: boolean;
+  isSecret?: boolean;
 }
 
 export interface RoomConfig {
@@ -356,6 +371,14 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'Materials, layout, and tactile design breakdown slot',
         ],
         position: { x: 22, y: 52 },
+        hitbox: {
+          left: 3,
+          top: 66,
+          width: 15.5,
+          height: 33,
+          zIndex: 20,
+          borderRadius: '14% 14% 6% 6%',
+        },
         kind: 'project',
       },
       {
@@ -375,6 +398,14 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           "External link slot to Writer's Digest",
         ],
         position: { x: 43, y: 36 },
+        hitbox: {
+          left: 21,
+          top: 39,
+          width: 15.5,
+          height: 42.5,
+          zIndex: 12,
+          borderRadius: '18% 18% 4% 4%',
+        },
         kind: 'project',
       },
       {
@@ -394,6 +425,14 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'Synopsis & thematic craft notes slot',
         ],
         position: { x: 64, y: 54 },
+        hitbox: {
+          left: 35,
+          top: 75.5,
+          width: 28,
+          height: 24.5,
+          zIndex: 20,
+          borderRadius: '8% 8% 2% 2%',
+        },
         kind: 'project',
       },
       {
@@ -413,7 +452,68 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'Reading list & archive notes placeholder',
         ],
         position: { x: 82, y: 40 },
+        hitbox: {
+          left: 62.5,
+          top: 59,
+          width: 23,
+          height: 28,
+          zIndex: 15,
+          borderRadius: '24% 24% 12% 12%',
+        },
         kind: 'project',
+      },
+    ],
+    doorways: [
+      {
+        target: 'theater',
+        label: 'Black Box Theater',
+        doorLabel: 'Stone Archway',
+        wingNote: 'Wing III · XR & Immersive Media',
+        emoji: '🎭',
+        position: { x: 13, y: 55 },
+        hitbox: {
+          left: 6.5,
+          top: 39,
+          width: 14.5,
+          height: 38,
+          zIndex: 10,
+          borderRadius: '48% 48% 4% 4%',
+        },
+      },
+      {
+        target: 'foyer',
+        label: 'Grand Foyer',
+        doorLabel: 'Carved Oak Door',
+        wingNote: 'Wing I · Identity & Secrets',
+        emoji: '🏛️',
+        position: { x: 93, y: 71 },
+        hitbox: {
+          left: 86,
+          top: 42.5,
+          width: 14,
+          height: 57.5,
+          zIndex: 20,
+          borderRadius: '46% 18% 0% 0%',
+        },
+      },
+      {
+        target: 'arcade',
+        label: 'The Arcane Arcade',
+        doorLabel: 'Balcony Secret Passage',
+        wingNote: 'Wing II · Clockwork Parlor & Code',
+        emoji: '🕹️',
+        position: { x: 38.5, y: 28.5 },
+        hitbox: {
+          left: 34.5,
+          top: 19,
+          width: 8,
+          height: 19,
+          zIndex: 18,
+          borderRadius: '18%',
+        },
+        requiredClicks: 3,
+        hideTooltip: true,
+        isSecret: true,
       },
     ],
   },

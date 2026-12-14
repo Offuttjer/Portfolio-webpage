@@ -1,19 +1,35 @@
 import { ASSET_MANIFEST } from '../config/assetManifest';
 import type { ProjectPlaceholderSlot, RoomConfig } from '../data/manorData';
 import { formatHashRoute, type RoomRouteId } from '../utils/router';
+import { DioramaStage } from './DioramaStage';
 
 interface RoomStageProps {
   room: RoomConfig;
+  isModalOpen?: boolean;
   onSelectHotspot: (hotspot: ProjectPlaceholderSlot) => void;
   onNavigateRoom: (roomId: RoomRouteId) => void;
 }
 
 export function RoomStage({
   room,
+  isModalOpen = false,
   onSelectHotspot,
   onNavigateRoom,
 }: RoomStageProps) {
   const manifestRoom = ASSET_MANIFEST.rooms[room.id];
+
+  if (manifestRoom.midground) {
+    return (
+      <DioramaStage
+        room={room}
+        midgroundSrc={manifestRoom.midground}
+        foregroundSrc={manifestRoom.foreground}
+        isModalOpen={isModalOpen}
+        onSelectHotspot={onSelectHotspot}
+        onNavigateRoom={onNavigateRoom}
+      />
+    );
+  }
 
   return (
     <main

@@ -88,8 +88,55 @@ h4,
   animation: roomCrossfade 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes dustMoteFloat {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--mote-opacity, 0.55);
+  }
+  82% {
+    opacity: var(--mote-opacity, 0.55);
+  }
+  100% {
+    transform: translate3d(var(--mote-dx, 12px), var(--mote-dy, 22px), 0);
+    opacity: 0;
+  }
+}
+
+.dust-mote {
+  animation: dustMoteFloat var(--mote-duration, 10s) ease-in-out var(--mote-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.diegetic-glow {
+  background: radial-gradient(
+    ellipse 58% 58% at 50% 50%,
+    rgba(246, 198, 108, 0.34) 0%,
+    rgba(224, 138, 66, 0.16) 45%,
+    rgba(197, 155, 83, 0.04) 68%,
+    transparent 85%
+  );
+  filter: blur(10px);
+  mix-blend-mode: screen;
+}
+
+.diegetic-door-glow {
+  background: radial-gradient(
+    ellipse 58% 58% at 50% 50%,
+    rgba(233, 222, 201, 0.24) 0%,
+    rgba(197, 155, 83, 0.16) 48%,
+    rgba(92, 141, 137, 0.05) 70%,
+    transparent 86%
+  );
+  filter: blur(10px);
+  mix-blend-mode: screen;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .room-crossfade {
+  .room-crossfade,
+  .dust-mote {
     animation: none;
   }
   *,
