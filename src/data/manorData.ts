@@ -39,6 +39,7 @@ export interface ProjectPlaceholderSlot {
 export interface DoorwayLink {
   target: RoomRouteId;
   label: string;
+  hoverLabel?: string;
   doorLabel?: string;
   wingNote: string;
   emoji: string;
@@ -356,8 +357,8 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         ],
         position: { x: 82, y: 54 },
         hitbox: {
-          left: 77.5,
-          top: 53.5,
+          left: 79.5,
+          top: 59.5,
           width: 22.5,
           height: 46.5,
           zIndex: 22,
@@ -458,7 +459,15 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'Spatial cue routing & Pixera pipeline architecture diagram placeholder',
           'Production role & technical breakdown notes slot',
         ],
-        position: { x: 50, y: 36 },
+        position: { x: 59, y: 53 },
+        hitbox: {
+          left: 38,
+          top: 36,
+          width: 42.5,
+          height: 34.5,
+          zIndex: 12,
+          borderRadius: '14% / 8%',
+        },
         kind: 'project',
       },
       {
@@ -477,27 +486,122 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'Dual acting + stage management production notes slot',
           'Context essay on collaborative theatrical craft under constraint',
         ],
-        position: { x: 24, y: 58 },
+        position: { x: 27, y: 84 },
+        hitbox: {
+          left: 12,
+          top: 69,
+          width: 31,
+          height: 31,
+          zIndex: 20,
+          borderRadius: '10% 10% 2% 2%',
+        },
         kind: 'project',
       },
       {
-        id: 'tabletop-xr-prototypes',
+        id: 'board-game-ttrpg-design',
         room: 'theater',
-        hotspotLabel: 'Design Workbench',
-        placeholderTag: '[PROJECT PLACEHOLDER: Tabletop & XR Prototypes]',
-        title: 'Tabletop & XR Prototypes',
-        subtitle: 'Design Workbench · Systems & Spatial UX',
+        hotspotLabel: 'Board Game & TTRPG Design',
+        placeholderTag: '[PROJECT PLACEHOLDER: Board Game & TTRPG Design — Dragons and Dice Rolls]',
+        title: 'Board Game & TTRPG Design — Dragons and Dice Rolls',
+        subtitle: 'Design Workbench · Tabletop Systems, Polyhedral Dice & Rulebooks',
         speedrunCategory: 'xr-theater',
         summary:
-          'Folio placeholder for tabletop board game prototypes, playtest artifacts, and XR spatial interaction design documentation.',
-        expectedAssets: ['Board game prototype documentation', 'XR spatial UX design docs'],
+          'Folio placeholder for Dragons and Dice Rolls and original tabletop game design work, including rulebook drafts, probability tables, and playtesting notes.',
+        expectedAssets: ['Dragons and Dice Rolls rulebook drafts', 'Component & dice-system prototypes'],
         plannedElements: [
-          'Tabletop ruleset & component prototype showcase slot',
-          'XR spatial UX wireframes & comfort heuristics slot',
-          'Playtesting iteration notes placeholder',
+          'Dragons and Dice Rolls rulebook & mechanics overview slot',
+          'Tabletop playtest log & balance iteration notes placeholder',
+          'Printable cards, encounter sheets & component gallery slot',
         ],
-        position: { x: 77, y: 58 },
+        position: { x: 71, y: 91 },
+        hitbox: {
+          left: 62.5,
+          top: 84.5,
+          width: 17.5,
+          height: 14.5,
+          zIndex: 22,
+          borderRadius: '12% 12% 4% 4%',
+        },
         kind: 'project',
+      },
+      {
+        id: 'xr-spatial-prototypes',
+        room: 'theater',
+        hotspotLabel: 'XR & Spatial Prototypes',
+        placeholderTag: '[PROJECT PLACEHOLDER: XR & Spatial Prototypes]',
+        title: 'XR & Spatial Prototypes',
+        subtitle: 'Design Workbench · Stage Maquette & Spatial UX',
+        speedrunCategory: 'xr-theater',
+        summary:
+          'Folio placeholder for XR spatial interaction prototypes, miniature stage maquette staging studies, and headset comfort/UX documentation.',
+        expectedAssets: ['XR spatial UX design docs', 'Stage maquette & prototype demos'],
+        plannedElements: [
+          'XR spatial UX wireframes & interaction comfort heuristics slot',
+          'Miniature stage maquette to digital scene-blocking breakdown placeholder',
+          'Spatial prototype video clips & technical notes slot',
+        ],
+        position: { x: 75, y: 80 },
+        hitbox: {
+          left: 60,
+          top: 71.5,
+          width: 30,
+          height: 19,
+          zIndex: 18,
+          borderRadius: '12% 12% 4% 4%',
+        },
+        kind: 'project',
+      },
+    ],
+    doorways: [
+      {
+        target: 'foyer',
+        label: 'Grand Foyer',
+        doorLabel: 'Carved Oak Exit Door',
+        wingNote: 'Wing I · Identity & Secrets',
+        emoji: '🏛️',
+        position: { x: 13.5, y: 59 },
+        hitbox: {
+          left: 8,
+          top: 35.5,
+          width: 11.5,
+          height: 48,
+          zIndex: 14,
+          borderRadius: '48% 48% 4% 4%',
+        },
+      },
+      {
+        target: 'arcade',
+        label: 'Arcane Arcade',
+        hoverLabel: 'Offstage Left: Arcane Arcade',
+        doorLabel: 'Closed Velvet Stage Curtain (Far-Left)',
+        wingNote: 'Wing II · Clockwork Parlor & Code',
+        emoji: '🕹️',
+        position: { x: 29.5, y: 50 },
+        hitbox: {
+          left: 24,
+          top: 27.5,
+          width: 11.5,
+          height: 46.5,
+          zIndex: 12,
+          borderRadius: '46% 46% 4% 4%',
+        },
+      },
+      {
+        target: 'library',
+        label: 'Grand Library',
+        hoverLabel: 'Offstage Right: Grand Library',
+        doorLabel: 'Closed Velvet Stage Curtain (Far-Right)',
+        wingNote: 'Wing IV · Writing & Tactile Craft',
+        emoji: '📚',
+        position: { x: 89, y: 51 },
+        hitbox: {
+          left: 83.5,
+          top: 17,
+          width: 11,
+          height: 67,
+          zIndex: 12,
+          borderRadius: '46% 46% 4% 4%',
+        },
       },
     ],
   },
@@ -719,7 +823,12 @@ export const SPEEDRUN_COLUMNS: SpeedrunColumn[] = [
 ];
 
 export function findProjectById(projectId: string): ProjectPlaceholderSlot | null {
-  const normalizedId = projectId === 'github-contact' ? 'bio-resume-folio' : projectId;
+  const normalizedId =
+    projectId === 'github-contact'
+      ? 'bio-resume-folio'
+      : projectId === 'tabletop-xr-prototypes'
+        ? 'xr-spatial-prototypes'
+        : projectId;
   for (const roomId of ROOM_ORDER) {
     const match = ROOM_CONFIGS[roomId].hotspots.find((h) => h.id === normalizedId);
     if (match) return match;

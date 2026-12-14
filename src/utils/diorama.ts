@@ -229,6 +229,45 @@ export function generateFoyerDustMotes(count = 28): DustMote[] {
   return motes;
 }
 
+/**
+ * Deterministic PRNG dust motes for The Black Box Theater:
+ * warm golden specks drifting through the overhead brass spotlight beams
+ * plus subtle moonlit specks across the curved forest cyclorama.
+ */
+export function generateTheaterDustMotes(count = 28): DustMote[] {
+  let seed = 7319421;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const motes: DustMote[] = [];
+  for (let i = 0; i < count; i++) {
+    const isSpotlight = i < Math.floor(count * 0.68);
+    // Overhead truss spotlight beams sweep down across x: 35..70, y: 14..68
+    const leftPercent = isSpotlight
+      ? 35 + nextRand() * 35
+      : 14 + nextRand() * 72;
+    const topPercent = isSpotlight
+      ? 14 + nextRand() * 54
+      : 26 + nextRand() * 50;
+
+    motes.push({
+      id: i,
+      leftPercent: clamp(Number(leftPercent.toFixed(2)), 4, 96),
+      topPercent: clamp(Number(topPercent.toFixed(2)), 6, 92),
+      sizePx: Number((1.5 + nextRand() * 2.5).toFixed(1)),
+      durationSec: Number((7.5 + nextRand() * 8.5).toFixed(1)),
+      delaySec: Number((-nextRand() * 12).toFixed(1)),
+      driftX: Number(((nextRand() - 0.5) * 22).toFixed(1)),
+      driftY: Number((10 + nextRand() * 22).toFixed(1)),
+      opacity: Number((0.26 + nextRand() * 0.44).toFixed(2)),
+      warmth: isSpotlight ? 'candle' : 'moonlight',
+    });
+  }
+  return motes;
+}
+
 export interface SecretClickState {
   count: number;
   lastClickMs: number;

@@ -44,7 +44,7 @@ test('resolveSpeedrunToggleTarget toggles into speedrun and returns to last visi
   assert.equal(resolveSpeedrunToggleTarget('speedrun', 'library'), 'library');
 });
 
-test('ASSET_MANIFEST matches the asset contract with foyer, arcade, and library midgrounds wired', () => {
+test('ASSET_MANIFEST matches the asset contract with all four room midgrounds wired', () => {
   assert.deepEqual(ASSET_MANIFEST.rooms.foyer, {
     midground: './assets/Foyer.jpg.jpeg',
     foreground: null,
@@ -53,12 +53,16 @@ test('ASSET_MANIFEST matches the asset contract with foyer, arcade, and library 
     midground: './assets/Arcade%20with%20map.jpg.jpeg',
     foreground: null,
   });
-  assert.deepEqual(ASSET_MANIFEST.rooms.theater, { midground: null, foreground: null });
+  assert.deepEqual(ASSET_MANIFEST.rooms.theater, {
+    midground: './assets/theater.jpeg',
+    foreground: null,
+  });
   assert.deepEqual(ASSET_MANIFEST.rooms.library, {
     midground: './assets/library_mid.jpeg',
     foreground: null,
   });
   assert.equal(findProjectById('github-contact')?.id, 'bio-resume-folio');
+  assert.equal(findProjectById('tabletop-xr-prototypes')?.id, 'xr-spatial-prototypes');
   assert.equal(ASSET_MANIFEST.media.realPortrait, null);
   assert.equal(ASSET_MANIFEST.media.cookbookPhoto, null);
   assert.equal(ASSET_MANIFEST.media.resumePdf, null);
@@ -66,15 +70,16 @@ test('ASSET_MANIFEST matches the asset contract with foyer, arcade, and library 
   assert.equal(ASSET_MANIFEST.builds.pongEmbedUrl, null);
 });
 
-test('Manor room configs and Speedrun columns include Pong embed slot and all 11 discipline projects', () => {
+test('Manor room configs and Speedrun columns include Pong embed slot and all 12 discipline projects', () => {
   const pong = findProjectById('pong-cabinet');
   assert.ok(pong);
   assert.equal(pong.embedSlotId, 'pong-embed-slot');
   assert.equal(ROOM_CONFIGS.foyer.doorways?.length, 3);
+  assert.equal(ROOM_CONFIGS.theater.doorways?.length, 3);
   assert.equal(SPEEDRUN_COLUMNS.length, 3);
   const totalSpeedrunProjects = SPEEDRUN_COLUMNS.reduce(
     (sum, col) => sum + col.projects.length,
     0
   );
-  assert.equal(totalSpeedrunProjects, 11);
+  assert.equal(totalSpeedrunProjects, 12);
 });

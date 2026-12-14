@@ -20,6 +20,7 @@ import {
   DEFAULT_PARALLAX_CONFIG,
   generateFoyerDustMotes,
   generateMoonlightDustMotes,
+  generateTheaterDustMotes,
   generateWarmDustMotes,
   getSecretPassageKey,
   markSecretPassagePromptSeen,
@@ -93,6 +94,7 @@ export function DioramaStage({
   const dustMotes = useMemo(() => {
     if (room.id === 'library') return generateMoonlightDustMotes(28);
     if (room.id === 'foyer') return generateFoyerDustMotes(28);
+    if (room.id === 'theater') return generateTheaterDustMotes(28);
     return generateWarmDustMotes(28);
   }, [room.id]);
 
@@ -300,7 +302,7 @@ export function DioramaStage({
       return;
     }
     updateCursorPosition(event.clientX, event.clientY, {
-      text: `Enter: ${doorway.label}`,
+      text: doorway.hoverLabel ?? `Enter: ${doorway.label}`,
       subtext: doorway.doorLabel ?? doorway.wingNote,
       kind: 'enter',
     });
@@ -519,7 +521,9 @@ export function DioramaStage({
                   ? 'radial-gradient(ellipse 30% 60% at 59% 38%, rgba(212, 224, 238, 0.08) 0%, transparent 72%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 62%, rgba(18, 14, 11, 0.5) 100%)'
                   : room.id === 'foyer'
                     ? 'radial-gradient(ellipse 26% 42% at 62% 28%, rgba(212, 224, 238, 0.07) 0%, transparent 72%), radial-gradient(ellipse 40% 34% at 50% 24%, rgba(242, 186, 98, 0.07) 0%, transparent 74%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 62%, rgba(18, 14, 11, 0.48) 100%)'
-                    : 'radial-gradient(ellipse 32% 45% at 59% 60%, rgba(238, 148, 62, 0.09) 0%, transparent 72%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 62%, rgba(18, 14, 11, 0.48) 100%)',
+                    : room.id === 'theater'
+                      ? 'radial-gradient(ellipse 38% 52% at 52% 28%, rgba(242, 194, 108, 0.08) 0%, transparent 74%), radial-gradient(ellipse 34% 38% at 60% 52%, rgba(196, 214, 238, 0.06) 0%, transparent 72%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 60%, rgba(18, 14, 11, 0.52) 100%)'
+                      : 'radial-gradient(ellipse 32% 45% at 59% 60%, rgba(238, 148, 62, 0.09) 0%, transparent 72%), radial-gradient(ellipse 95% 88% at 50% 50%, transparent 62%, rgba(18, 14, 11, 0.48) 100%)',
             }}
           />
 
@@ -831,7 +835,11 @@ export function DioramaStage({
                 key={doorway.target}
                 href={formatHashRoute(doorway.target)}
                 data-testid={`hitbox-door-${doorway.target}`}
-                aria-label={`Enter: ${doorway.label} (${doorway.doorLabel ?? doorway.wingNote})`}
+                aria-label={
+                  doorway.hoverLabel
+                    ? `${doorway.hoverLabel} (${doorway.doorLabel ?? doorway.wingNote})`
+                    : `Enter: ${doorway.label} (${doorway.doorLabel ?? doorway.wingNote})`
+                }
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -846,7 +854,7 @@ export function DioramaStage({
                   if (!doorway.hideTooltip) {
                     anchorLabelToElement(
                       e.currentTarget,
-                      `Enter: ${doorway.label}`,
+                      doorway.hoverLabel ?? `Enter: ${doorway.label}`,
                       doorway.doorLabel ?? doorway.wingNote,
                       'enter'
                     );
@@ -1088,10 +1096,10 @@ export function DioramaStage({
                       <span aria-hidden="true" className="mr-2">
                         {doorway.emoji}
                       </span>
-                      {doorway.doorLabel ?? doorway.label}
+                      {doorway.hoverLabel ?? doorway.doorLabel ?? doorway.label}
                     </span>
                     <span className="font-mono text-[11px] text-[#5c8d89]">
-                      Enter {doorway.label} →
+                      {doorway.hoverLabel ? 'Enter →' : `Enter ${doorway.label} →`}
                     </span>
                   </a>
                 ))}

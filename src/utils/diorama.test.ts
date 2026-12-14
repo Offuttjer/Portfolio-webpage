@@ -13,6 +13,7 @@ import {
   DEFAULT_PARALLAX_CONFIG,
   generateFoyerDustMotes,
   generateMoonlightDustMotes,
+  generateTheaterDustMotes,
   generateWarmDustMotes,
   getSecretPassageKey,
   markSecretPassagePromptSeen,
@@ -165,13 +166,18 @@ test('dust mote generators return deterministic motes inside viewport bounds', (
   const foyerB = generateFoyerDustMotes(28);
   assert.equal(foyerA.length, 28);
   assert.deepEqual(foyerA, foyerB);
+
+  const theaterA = generateTheaterDustMotes(28);
+  const theaterB = generateTheaterDustMotes(28);
+  assert.equal(theaterA.length, 28);
+  assert.deepEqual(theaterA, theaterB);
 });
 
-test('Foyer, Arcade, and Library ASSET_MANIFEST and diegetic hitboxes are wired cleanly', () => {
+test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes are wired cleanly', () => {
   assert.equal(ASSET_MANIFEST.rooms.foyer.midground, './assets/Foyer.jpg.jpeg');
   assert.equal(ASSET_MANIFEST.rooms.arcade.midground, './assets/Arcade%20with%20map.jpg.jpeg');
+  assert.equal(ASSET_MANIFEST.rooms.theater.midground, './assets/theater.jpeg');
   assert.equal(ASSET_MANIFEST.rooms.library.midground, './assets/library_mid.jpeg');
-  assert.equal(ASSET_MANIFEST.rooms.theater.midground, null);
 
   const foyer = ROOM_CONFIGS.foyer;
   assert.equal(foyer.hotspots.length, 2);
@@ -191,6 +197,34 @@ test('Foyer, Arcade, and Library ASSET_MANIFEST and diegetic hitboxes are wired 
     'bio-resume-folio',
   ]);
   assert.equal(foyer.secretSequence?.unlockHotspotId, 'hidden-safe-stub');
+
+  const theater = ROOM_CONFIGS.theater;
+  assert.equal(theater.hotspots.length, 4);
+  assert.ok(theater.hotspots.every((h) => Boolean(h.hitbox)));
+  assert.deepEqual(
+    theater.hotspots.map((h) => h.id),
+    [
+      'immersive-theater-pixera',
+      'stage-managers-prompt-book',
+      'board-game-ttrpg-design',
+      'xr-spatial-prototypes',
+    ]
+  );
+  const boardGame = theater.hotspots.find((h) => h.id === 'board-game-ttrpg-design');
+  assert.ok(boardGame && /Dragons and Dice Rolls/i.test(boardGame.title));
+  assert.equal(theater.doorways?.length, 3);
+  assert.deepEqual(
+    theater.doorways?.map((d) => d.target),
+    ['foyer', 'arcade', 'library']
+  );
+  assert.equal(
+    theater.doorways?.find((d) => d.target === 'arcade')?.hoverLabel,
+    'Offstage Left: Arcane Arcade'
+  );
+  assert.equal(
+    theater.doorways?.find((d) => d.target === 'library')?.hoverLabel,
+    'Offstage Right: Grand Library'
+  );
 
   const library = ROOM_CONFIGS.library;
   assert.equal(library.hotspots.length, 4);
