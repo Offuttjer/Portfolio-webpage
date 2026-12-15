@@ -180,12 +180,18 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.equal(ASSET_MANIFEST.rooms.library.midground, './assets/library_mid.jpeg');
 
   const foyer = ROOM_CONFIGS.foyer;
-  assert.equal(foyer.hotspots.length, 2);
+  assert.equal(foyer.hotspots.length, 3);
   const portrait = foyer.hotspots.find((h) => h.id === 'bio-resume-folio');
   assert.ok(portrait?.hitbox);
   assert.ok(portrait.plannedElements.some((el) => /GitHub/i.test(el)));
   const safeStub = foyer.hotspots.find((h) => h.id === 'hidden-safe-stub');
   assert.equal(safeStub?.hiddenFromStage, true);
+  const plaque = foyer.hotspots.find((h) => h.id === 'blue-armor-plaque');
+  assert.ok(plaque?.hitbox);
+  assert.equal(plaque.kind, 'plaque');
+  assert.equal(plaque.visualVariant, 'gold-plaque');
+  assert.ok(plaque.plaqueText?.includes('First wake the shade he loves the most'));
+  assert.ok(plaque.plaqueText?.includes("maker's gaze to break the painted seal"));
   assert.equal(foyer.doorways?.length, 3);
   assert.deepEqual(
     foyer.doorways?.map((d) => d.target),
@@ -227,7 +233,13 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   );
 
   const library = ROOM_CONFIGS.library;
-  assert.equal(library.hotspots.length, 4);
+  assert.equal(library.hotspots.length, 5);
+  const clueScrap = library.hotspots.find((h) => h.id === 'library-pillar-clue-scrap');
+  assert.ok(clueScrap?.hitbox);
+  assert.equal(clueScrap.kind, 'clue-scrap');
+  assert.equal(clueScrap.speedrunCategory, null);
+  assert.ok(clueScrap.hitbox.width <= 5 && clueScrap.hitbox.height <= 7);
+  assert.ok(clueScrap.scrapText && clueScrap.scrapText.length > 40);
   assert.equal(library.doorways?.length, 3);
   const librarySecret = library.doorways?.find((d) => d.isSecret);
   assert.ok(librarySecret);

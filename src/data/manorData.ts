@@ -1,4 +1,5 @@
 import type { RoomRouteId } from '../utils/router';
+import { LIBRARY_CLUE_CODED_TEXT } from '../utils/safeLock';
 
 export interface RoomLayerPlaceholder {
   filename: string;
@@ -33,7 +34,12 @@ export interface ProjectPlaceholderSlot {
   };
   hitbox?: DiegeticHitbox;
   hiddenFromStage?: boolean;
-  kind: 'project' | 'safe-stub';
+  visualVariant?: 'gold-plaque';
+  plaqueText?: string;
+  plaqueTextAssetUrl?: string;
+  scrapText?: string;
+  scrapTextAssetUrl?: string;
+  kind: 'project' | 'safe-stub' | 'plaque' | 'clue-scrap';
 }
 
 export interface DoorwayLink {
@@ -139,21 +145,48 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
       {
         id: 'hidden-safe-stub',
         room: 'foyer',
-        hotspotLabel: 'Crooked Tapestry',
-        placeholderTag: '[PROJECT PLACEHOLDER: Hidden Safe — Stub Only]',
-        title: 'Hidden Safe — Stub Only',
-        subtitle: 'Crooked Tapestry · Unlocked via Armor & Portrait Sequence',
+        hotspotLabel: 'Hidden Wall Safe',
+        placeholderTag: '[HIDDEN VAULT · 3-DIAL COMBINATION SAFE]',
+        title: 'The Hidden Wall Safe',
+        subtitle: 'Behind the Ornate Portrait · Spin All Three Brass Dials (0–9)',
         speedrunCategory: null,
         summary:
-          'Stubbed modal shell reserved for the future 3-clue Hidden Safe puzzle. Safe logic is intentionally unbuilt in Phase 1.',
-        expectedAssets: ['Future 3-clue dial & journal state (dedicated sprint)'],
+          'Turn each of the three brass combination dials (0–9) to unlock the iron vault and reveal the WonderGrok Manor Easter Egg folio.',
+        expectedAssets: ['safe1.jpeg', 'Easter Egg Folio reward content'],
         plannedElements: [
-          'Clue discovery tracker stub (currently 0/3)',
-          'Reserved vault interface container — no puzzle logic implemented yet',
+          'Interactive 3-dial brass combination wheel (0–9 per dial)',
+          'Automatic tumbler unlock into the Easter Egg Folio page',
         ],
         position: { x: 78, y: 38 },
         hiddenFromStage: true,
         kind: 'safe-stub',
+      },
+      {
+        id: 'blue-armor-plaque',
+        room: 'foyer',
+        hotspotLabel: 'Armor Plaque',
+        placeholderTag: 'THE AZURE KNIGHT · PEDESTAL PLAQUE',
+        title: 'The Azure Suit of Armor',
+        subtitle: 'Engraved Brass Nameplate · Blue Armor Pedestal',
+        speedrunCategory: null,
+        summary:
+          'A small antiqued brass nameplate inset into the carved wooden pedestal beneath the blue suit of armor.',
+        expectedAssets: ['public/assets/plaque text'],
+        plannedElements: [],
+        plaqueText:
+          "First wake the shade he loves the most, then the other knight of steel,\nAnd end upon the maker's gaze to break the painted seal.",
+        plaqueTextAssetUrl: './assets/plaque%20text',
+        visualVariant: 'gold-plaque',
+        position: { x: 41.7, y: 72.6 },
+        hitbox: {
+          left: 39.7,
+          top: 70.8,
+          width: 4.0,
+          height: 3.6,
+          zIndex: 19,
+          borderRadius: '8%',
+        },
+        kind: 'plaque',
       },
     ],
     doorways: [
@@ -731,6 +764,30 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         },
         kind: 'project',
       },
+      {
+        id: 'library-pillar-clue-scrap',
+        room: 'library',
+        hotspotLabel: 'Pile of Books',
+        placeholderTag: 'Torn Scrap of Paper',
+        title: 'Torn Scrap of Paper',
+        subtitle: 'Tucked beneath the pile of books by the pillar',
+        speedrunCategory: null,
+        summary: 'A folded, ink-stained scrap of ciphered verse slipped beneath the books beside the pillar.',
+        expectedAssets: ['public/assets/clue coded text'],
+        plannedElements: ['Coded scavenger clue text on torn parchment'],
+        position: { x: 46.6, y: 68.6 },
+        hitbox: {
+          left: 45.1,
+          top: 66.2,
+          width: 3.0,
+          height: 4.8,
+          zIndex: 16,
+          borderRadius: '18%',
+        },
+        scrapText: LIBRARY_CLUE_CODED_TEXT,
+        scrapTextAssetUrl: './assets/clue%20coded%20text',
+        kind: 'clue-scrap',
+      },
     ],
     doorways: [
       {
@@ -806,19 +863,19 @@ export const SPEEDRUN_COLUMNS: SpeedrunColumn[] = [
     id: 'games-cs',
     title: 'Games & CS',
     wingLabel: 'Wing II · The Arcane Arcade',
-    projects: ROOM_CONFIGS.arcade.hotspots,
+    projects: ROOM_CONFIGS.arcade.hotspots.filter((h) => h.kind === 'project'),
   },
   {
     id: 'xr-theater',
     title: 'XR & Theater',
     wingLabel: 'Wing III · The Black Box Theater',
-    projects: ROOM_CONFIGS.theater.hotspots,
+    projects: ROOM_CONFIGS.theater.hotspots.filter((h) => h.kind === 'project'),
   },
   {
     id: 'writing-craft',
     title: 'Writing & Craft',
     wingLabel: 'Wing IV · The Grand Library',
-    projects: ROOM_CONFIGS.library.hotspots,
+    projects: ROOM_CONFIGS.library.hotspots.filter((h) => h.kind === 'project'),
   },
 ];
 

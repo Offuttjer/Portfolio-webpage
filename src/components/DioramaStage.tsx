@@ -160,7 +160,7 @@ export function DioramaStage({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Subtle damped 2.5D mouse parallax (runs without React re-renders; freezes when modal open)
+  // Subtle damped 2.5D mouse parallax (runs without React re-renders; pauses rAF completely while modal is open)
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const baseScale = DEFAULT_PARALLAX_CONFIG.scale;
@@ -172,27 +172,29 @@ export function DioramaStage({
       return;
     }
 
+    if (effectiveModalOpen) {
+      return;
+    }
+
     let running = true;
     const tick = () => {
-      if (!running) return;
-      if (!isModalOpenRef.current) {
-        const next = stepDampedParallax(
-          currentParallaxRef.current,
-          targetParallaxRef.current,
-          DEFAULT_PARALLAX_CONFIG.damping,
-          false
-        );
-        currentParallaxRef.current = next;
+      if (!running || isModalOpenRef.current) return;
+      const next = stepDampedParallax(
+        currentParallaxRef.current,
+        targetParallaxRef.current,
+        DEFAULT_PARALLAX_CONFIG.damping,
+        false
+      );
+      currentParallaxRef.current = next;
 
-        if (planeRef.current) {
-          planeRef.current.style.transform = `translate3d(${next.x.toFixed(3)}%, ${next.y.toFixed(3)}%, 0) scale(${baseScale})`;
-        }
-        if (motesRef.current) {
-          // Slightly stronger foreground parallax on floating dust motes
-          const moteX = next.x * 1.45;
-          const moteY = next.y * 1.45;
-          motesRef.current.style.transform = `translate3d(${moteX.toFixed(3)}%, ${moteY.toFixed(3)}%, 0)`;
-        }
+      if (planeRef.current) {
+        planeRef.current.style.transform = `translate3d(${next.x.toFixed(3)}%, ${next.y.toFixed(3)}%, 0) scale(${baseScale})`;
+      }
+      if (motesRef.current) {
+        // Slightly stronger foreground parallax on floating dust motes
+        const moteX = next.x * 1.45;
+        const moteY = next.y * 1.45;
+        motesRef.current.style.transform = `translate3d(${moteX.toFixed(3)}%, ${moteY.toFixed(3)}%, 0)`;
       }
 
       rafIdRef.current = window.requestAnimationFrame(tick);
@@ -203,9 +205,10 @@ export function DioramaStage({
       running = false;
       if (rafIdRef.current !== null) {
         window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
       }
     };
-  }, [room.id]);
+  }, [room.id, effectiveModalOpen]);
 
   const updateCursorPosition = (
     clientX: number,
@@ -592,6 +595,102 @@ export function DioramaStage({
                     isHovered ? 'opacity-100' : 'opacity-0'
                   }`}
                 />
+
+                {/* Diegetic Painted Brass Nameplate (fits inside the carved panel lines of the wooden pedestal) */}
+                {hotspot.visualVariant === 'gold-plaque' && (
+                  <span
+                    aria-hidden="true"
+                    data-testid="pedestal-gold-plaque"
+                    className={`pointer-events-none absolute left-1/2 top-1/2 flex h-[38%] w-[64%] -translate-x-1/2 -translate-y-1/2 -skew-y-2 items-center justify-center transition-all duration-200 ${
+                      isHovered
+                        ? 'scale-[1.06] brightness-125'
+                        : 'brightness-95'
+                    }`}
+                  >
+                    <svg
+                      viewBox="0 0 96 28"
+                      className="h-full w-full overflow-visible"
+                    >
+                      <defs>
+                        <linearGradient id="pedestal-plaque-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#d4b062" />
+                          <stop offset="45%" stopColor="#a97c34" />
+                          <stop offset="100%" stopColor="#5e3f14" />
+                        </linearGradient>
+                        <linearGradient id="pedestal-plaque-inner" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#8d6524" />
+                          <stop offset="48%" stopColor="#bc9042" />
+                          <stop offset="100%" stopColor="#6f4b18" />
+                        </linearGradient>
+                      </defs>
+                      {/* Subtle inset shadow on wood panel */}
+                      <rect
+                        x="1.5"
+                        y="2.5"
+                        width="93"
+                        height="24.5"
+                        rx="2"
+                        fill="rgba(10, 6, 4, 0.58)"
+                      />
+                      {/* Beveled antiqued brass border */}
+                      <rect
+                        x="1"
+                        y="1"
+                        width="94"
+                        height="25"
+                        rx="1.8"
+                        fill="url(#pedestal-plaque-gold)"
+                        stroke="#251609"
+                        strokeWidth="1.5"
+                      />
+                      {/* Recessed engraved plate face */}
+                      <rect
+                        x="4"
+                        y="3.5"
+                        width="88"
+                        height="20"
+                        rx="1"
+                        fill="url(#pedestal-plaque-inner)"
+                        stroke="#4d320f"
+                        strokeWidth="0.9"
+                      />
+                      {/* Side mounting brads like an armor display nameplate */}
+                      <circle cx="8" cy="13.5" r="1.4" fill="#2e1c0a" />
+                      <circle cx="88" cy="13.5" r="1.4" fill="#2e1c0a" />
+                      {/* Engraved armor title bar + 2 subtle description lines */}
+                      <line
+                        x1="24"
+                        y1="8.8"
+                        x2="72"
+                        y2="8.8"
+                        stroke="#2f1d0a"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        opacity="0.78"
+                      />
+                      <line
+                        x1="16"
+                        y1="14.2"
+                        x2="80"
+                        y2="14.2"
+                        stroke="#35200b"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        opacity="0.68"
+                      />
+                      <line
+                        x1="21"
+                        y1="18.6"
+                        x2="75"
+                        y2="18.6"
+                        stroke="#35200b"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        opacity="0.62"
+                      />
+                    </svg>
+                  </span>
+                )}
 
                 {/* Debug Coordinates Overlay (Visible ONLY when H key debug mode is active) */}
                 {debugHitboxes && (
@@ -980,6 +1079,7 @@ export function DioramaStage({
               '--mote-opacity': String(mote.opacity),
               backgroundColor: bgColor,
               boxShadow: glowShadow,
+              animationPlayState: effectiveModalOpen ? 'paused' : 'running',
             } as CSSProperties;
 
             return (

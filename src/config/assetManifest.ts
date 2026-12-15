@@ -12,6 +12,7 @@ export interface AssetManifest {
     cookbookPhoto: string | null;
     resumePdf: string | null;
     theaterVideoEmbedUrl: string | null;
+    hiddenSafe: string;
   };
   builds: {
     pongEmbedUrl: string | null;
@@ -35,6 +36,7 @@ export const ASSET_MANIFEST: AssetManifest = {
     cookbookPhoto: null,
     resumePdf: null,
     theaterVideoEmbedUrl: null,
+    hiddenSafe: './assets/safe1.jpeg',
   },
   builds: {
     pongEmbedUrl: null,

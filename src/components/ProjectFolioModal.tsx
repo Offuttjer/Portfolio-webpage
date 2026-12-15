@@ -1,10 +1,292 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ASSET_MANIFEST } from '../config/assetManifest';
 import type { ProjectPlaceholderSlot } from '../data/manorData';
+import { isValidPlainTextAsset } from '../utils/safeLock';
+import { HiddenSafeVault } from './HiddenSafeVault';
 
 interface ProjectFolioModalProps {
   project: ProjectPlaceholderSlot | null;
   onClose: () => void;
+}
+
+function EngravedPlaqueView({
+  project,
+  onClose,
+}: {
+  project: ProjectPlaceholderSlot;
+  onClose: () => void;
+}) {
+  const [inscription, setInscription] = useState<string>(project.plaqueText ?? '');
+
+  useEffect(() => {
+    setInscription(project.plaqueText ?? '');
+    if (!project.plaqueTextAssetUrl) return;
+    let active = true;
+    fetch(project.plaqueTextAssetUrl)
+      .then((res) => (res.ok ? res.text() : null))
+      .then((text) => {
+        if (!active || !text) return;
+        const trimmed = text.trim();
+        if (trimmed.length > 0) {
+          setInscription(trimmed);
+        }
+      })
+      .catch(() => {
+        // Keep bundled fallback inscription if fetch is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [project.plaqueText, project.plaqueTextAssetUrl]);
+
+  const lines = inscription
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return (
+    <div data-testid="plaque-modal" className="relative">
+      {/* Beveled Antiqued Gold Brass Plaque */}
+      <div
+        className="relative overflow-hidden rounded-sm border-2 border-[#d4aa5a] px-6 py-7 shadow-[inset_0_0_40px_rgba(24,14,6,0.65),0_20px_48px_rgba(0,0,0,0.75)] sm:px-10 sm:py-9"
+        style={{
+          background:
+            'radial-gradient(ellipse 85% 75% at 50% 25%, #3d2c17 0%, #261a0e 58%, #181009 100%)',
+        }}
+      >
+        {/* Four engraved corner brass rivets */}
+        <span
+          aria-hidden="true"
+          className="absolute top-3 left-3 h-2.5 w-2.5 rounded-full border border-[#5c3e16] bg-gradient-to-br from-[#f2d282] to-[#8a6021]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute top-3 right-3 h-2.5 w-2.5 rounded-full border border-[#5c3e16] bg-gradient-to-br from-[#f2d282] to-[#8a6021]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute bottom-3 left-3 h-2.5 w-2.5 rounded-full border border-[#5c3e16] bg-gradient-to-br from-[#f2d282] to-[#8a6021]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute bottom-3 right-3 h-2.5 w-2.5 rounded-full border border-[#5c3e16] bg-gradient-to-br from-[#f2d282] to-[#8a6021]"
+        />
+
+        {/* Inner etched hairline frame */}
+        <div className="rounded-xs border border-[#c59b53]/45 px-5 py-6 text-center sm:px-8 sm:py-8">
+          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#c59b53]">
+            {project.placeholderTag}
+          </p>
+          <h2
+            id="folio-modal-title"
+            className="mt-1.5 font-display text-xl font-semibold tracking-wide text-[#e9dec9] sm:text-2xl"
+          >
+            {project.title}
+          </h2>
+
+          <div
+            aria-hidden="true"
+            className="mx-auto my-4 h-px w-24 bg-gradient-to-r from-transparent via-[#c59b53]/70 to-transparent"
+          />
+
+          <blockquote
+            data-testid="plaque-inscription"
+            className="space-y-2.5 font-display text-2xl leading-relaxed font-medium italic text-[#f3dfb6] sm:text-[1.7rem]"
+          >
+            {lines.map((line, index) => (
+              <p key={index}>{line}</p>
+            ))}
+          </blockquote>
+
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-5 h-px w-24 bg-gradient-to-r from-transparent via-[#c59b53]/70 to-transparent"
+          />
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <p className="font-mono text-[11px] text-[#a8967c]">
+          {project.subtitle}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex min-h-[38px] items-center rounded-sm border border-[rgba(197,155,83,0.42)] bg-[#120e0b] px-4 py-1.5 font-body text-sm text-[#e9dec9] transition-colors hover:border-[#c59b53] hover:text-[#c59b53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ClueScrapView({
+  project,
+  onClose,
+}: {
+  project: ProjectPlaceholderSlot;
+  onClose: () => void;
+}) {
+  const [codedText, setCodedText] = useState<string>(project.scrapText ?? '');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setCodedText(project.scrapText ?? '');
+    if (!project.scrapTextAssetUrl) return;
+    let active = true;
+    fetch(project.scrapTextAssetUrl)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const contentType = res.headers.get('content-type');
+        const text = await res.text();
+        return isValidPlainTextAsset(text, contentType) ? text.trim() : null;
+      })
+      .then((validText) => {
+        if (active && validText) {
+          setCodedText(validText);
+        }
+      })
+      .catch(() => {
+        // Keep bundled coded clue fallback when asset file is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [project.scrapText, project.scrapTextAssetUrl]);
+
+  const handleCopy = () => {
+    if (!codedText || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(codedText)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
+      })
+      .catch(() => {
+        // Ignore clipboard denial in restricted iframe contexts
+      });
+  };
+
+  const stanzas = codedText
+    .split(/\r?\n\s*\r?\n/)
+    .map((stanza) =>
+      stanza
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    )
+    .filter((stanza) => stanza.length > 0);
+
+  return (
+    <div data-testid="clue-scrap-modal" className="relative">
+      {/* Hand-Torn Aged Parchment Paper Scrap */}
+      <div className="relative mx-auto -rotate-[0.6deg] drop-shadow-[0_22px_34px_rgba(0,0,0,0.72)]">
+        {/* Jagged Torn Top Edge */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 600 18"
+          preserveAspectRatio="none"
+          className="block h-[14px] w-full"
+        >
+          <path
+            d="M0,18 L0,11 L24,6 L49,12 L78,5 L108,10 L142,4 L173,11 L208,6 L246,12 L281,4 L318,10 L355,5 L392,13 L428,6 L464,11 L501,5 L536,12 L569,7 L600,11 L600,18 Z"
+            fill="#e4d4b3"
+          />
+        </svg>
+
+        {/* Parchment Paper Body */}
+        <div
+          className="relative overflow-hidden border-x border-[#b89d72]/70 px-6 py-6 sm:px-9 sm:py-7"
+          style={{
+            background:
+              'radial-gradient(ellipse 92% 85% at 50% 45%, #efe3c6 0%, #e1cfa9 62%, #ccb487 100%)',
+          }}
+        >
+          {/* Subtle Aged Edge Burn & Fold Crease */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              boxShadow: 'inset 0 0 38px rgba(92, 62, 28, 0.34)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-[#7a5c34]/30 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#7a5c34]/18 to-transparent"
+          />
+
+          <div className="relative z-10">
+            <div className="flex items-center justify-between gap-3 border-b border-[#7a5c34]/30 pb-2.5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#6d4f2a]">
+                {project.placeholderTag}
+              </p>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#7a5c34]/80">
+                Wing IV · Cipher Note
+              </span>
+            </div>
+
+            <h2 id="folio-modal-title" className="sr-only">
+              {project.title}
+            </h2>
+
+            <div
+              data-testid="clue-scrap-text"
+              className="mt-5 space-y-5 font-mono text-[12.5px] leading-relaxed tracking-[0.01em] text-[#2c1e12] sm:text-[13.5px]"
+            >
+              {stanzas.map((stanza, stanzaIdx) => (
+                <div key={stanzaIdx} className="space-y-1.5">
+                  {stanza.map((line, lineIdx) => (
+                    <p key={lineIdx}>{line}</p>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Jagged Torn Bottom Edge */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 600 18"
+          preserveAspectRatio="none"
+          className="block h-[14px] w-full"
+        >
+          <path
+            d="M0,0 L600,0 L600,8 L572,13 L538,7 L504,14 L468,6 L432,12 L396,8 L361,15 L322,7 L286,13 L250,6 L212,12 L176,7 L140,14 L103,6 L68,12 L34,7 L0,12 Z"
+            fill="#cfb88c"
+          />
+        </svg>
+      </div>
+
+      {/* Footer Actions */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="font-mono text-[11px] text-[#a8967c]">
+          {project.subtitle}
+        </p>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex min-h-[38px] items-center rounded-sm border border-[rgba(197,155,83,0.34)] bg-[#19130f] px-3.5 py-1.5 font-mono text-xs text-[#d6c5a7] transition-colors hover:border-[#c59b53] hover:text-[#f2dfb8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+          >
+            {copied ? 'Copied' : 'Copy Cipher'}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-[38px] items-center rounded-sm border border-[rgba(197,155,83,0.42)] bg-[#120e0b] px-4 py-1.5 font-body text-sm text-[#e9dec9] transition-colors hover:border-[#c59b53] hover:text-[#c59b53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) {
@@ -21,6 +303,10 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
 
   if (!project) return null;
 
+  const isHiddenSafe = project.kind === 'safe-stub';
+  const isPlaque = project.kind === 'plaque';
+  const isClueScrap = project.kind === 'clue-scrap';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a0705]/80 p-4 backdrop-blur-xs"
@@ -33,10 +319,24 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
         role="dialog"
         aria-modal="true"
         aria-labelledby="folio-modal-title"
-        className="folio-surface relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-sm p-6 sm:p-8"
+        className={`relative max-h-[92vh] w-full overflow-y-auto rounded-sm ${
+          isClueScrap
+            ? 'max-w-2xl border border-[rgba(197,155,83,0.22)] bg-[#140f0c]/95 p-5 shadow-[0_28px_72px_rgba(0,0,0,0.85)] sm:p-6'
+            : `folio-surface p-5 sm:p-7 ${
+                isHiddenSafe ? 'max-w-4xl' : isPlaque ? 'max-w-xl' : 'max-w-2xl'
+              }`
+        }`}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[rgba(197,155,83,0.22)] pb-4">
+        {isHiddenSafe ? (
+          <HiddenSafeVault onClose={onClose} />
+        ) : isPlaque ? (
+          <EngravedPlaqueView project={project} onClose={onClose} />
+        ) : isClueScrap ? (
+          <ClueScrapView project={project} onClose={onClose} />
+        ) : (
+          <>
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[rgba(197,155,83,0.22)] pb-4">
           <div>
             <p className="font-mono text-xs text-[#c59b53]">
               {project.placeholderTag}
@@ -184,18 +484,6 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
           </div>
         )}
 
-        {project.kind === 'safe-stub' && (
-          <div className="mt-6 rounded-sm border border-dashed border-[rgba(197,155,83,0.4)] bg-[#120e0b] p-5">
-            <p className="font-mono text-xs text-[#c59b53]">
-              🗝️ Hidden Safe Stub · Clues Discovered: 0/3
-            </p>
-            <p className="mt-2 font-body text-sm text-[#a8967c]">
-              Phase 1 Guardrail: Safe combination logic, clue triggers, and vault reward
-              content are intentionally stubbed for a dedicated future sprint.
-            </p>
-          </div>
-        )}
-
         {/* Planned Phase 2+ Elements */}
         <div className="mt-6 border-t border-[rgba(197,155,83,0.2)] pt-5">
           <h3 className="font-display text-lg font-semibold text-[#e9dec9]">
@@ -228,6 +516,8 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
             </button>
           </div>
         </div>
+          </>
+        )}
       </div>
     </div>
   );
