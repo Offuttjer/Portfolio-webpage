@@ -5,6 +5,7 @@ import {
   type ProjectPlaceholderSlot,
 } from '../data/manorData';
 import type { RoomRouteId } from '../utils/router';
+import { PortraitFrame } from './PortraitFrame';
 
 interface SpeedrunViewProps {
   lastVisitedRoom: RoomRouteId;
@@ -30,26 +31,12 @@ export function SpeedrunView({
           className="folio-surface rounded-sm p-6 sm:p-8 lg:p-10"
         >
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[200px_1fr] lg:gap-8">
-            {/* Portrait Placeholder */}
-            <div className="flex aspect-[3/4] max-w-[200px] flex-col items-center justify-center rounded-sm border border-dashed border-[rgba(197,155,83,0.45)] bg-[#120e0b] p-4 text-center lg:max-w-none">
-              {ASSET_MANIFEST.media.realPortrait ? (
-                <img
-                  src={ASSET_MANIFEST.media.realPortrait}
-                  alt="Jeremy Offutt"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full rounded-sm object-cover"
-                />
-              ) : (
-                <>
-                  <span className="font-mono text-[11px] text-[#c59b53]">
-                    [IMAGE PLACEHOLDER: jeremy_real_photo.webp]
-                  </span>
-                  <span className="mt-2 font-body text-xs text-[#a8967c]">
-                    Portrait slot bound to ASSET_MANIFEST.media.realPortrait
-                  </span>
-                </>
-              )}
-            </div>
+            {/* Portrait */}
+            <PortraitFrame
+              src={ASSET_MANIFEST.media.realPortrait}
+              alt="Jeremy Offutt"
+              className="w-full max-w-[200px] lg:max-w-none"
+            />
 
             {/* Bio & Primary Studio Actions */}
             <div className="flex flex-col justify-between">
@@ -66,26 +53,25 @@ export function SpeedrunView({
 
                 {/* Core Discipline Metadata (Clean unboxed text with typographic separators) */}
                 <p className="mt-2.5 font-mono text-xs leading-relaxed text-[#a8967c]">
-                  <span>Computer Science</span>
+                  <span>Computer Science (4.0 GPA)</span>
                   <span aria-hidden="true" className="mx-2 text-[#c59b53]">
                     ·
                   </span>
-                  <span>Game Design (Board, Video, XR)</span>
+                  <span>Interactive Systems, Game &amp; XR Design</span>
                   <span aria-hidden="true" className="mx-2 text-[#c59b53]">
                     ·
                   </span>
-                  <span>Immersive Theater &amp; Spatial Media</span>
-                  <span aria-hidden="true" className="mx-2 text-[#c59b53]">
-                    ·
-                  </span>
-                  <span>Fiction &amp; Nonfiction Writing</span>
+                  <span>Immersive Theater &amp; Writing</span>
                 </p>
 
                 <p className="mt-4 max-w-3xl font-body text-base leading-relaxed text-[#e9dec9]/90 sm:text-[17px]">
-                  [BIO PLACEHOLDER: Concise 60-second studio summary for game and XR
-                  recruiters, art directors, lead designers, and engineers — highlighting
-                  systems-minded software craft, tactile game prototyping, live spatial
-                  media pipelines, and published narrative work.]
+                  I build interactive worlds, systems, and live experiences at the
+                  crossroads of computer science, game and XR design, stagecraft, and
+                  narrative storytelling. Pursuing a B.S. in Computer Science at Arizona
+                  State University (4.0 GPA), my background spans C, C++, Java, Python,
+                  Scheme, and Unity alongside stage management, 360-degree immersive
+                  theater (Memories of Wonder at ASU&apos;s MIX Center), tabletop RPG
+                  design (Dragons and Dice Rolls), and short fiction/nonfiction writing.
                 </p>
               </div>
 
@@ -93,10 +79,14 @@ export function SpeedrunView({
                 {ASSET_MANIFEST.media.resumePdf ? (
                   <a
                     href={ASSET_MANIFEST.media.resumePdf}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     download="Jeremy_Offutt_Resume.pdf"
+                    data-testid="speedrun-resume-link"
                     className="inline-flex min-h-[42px] items-center gap-2 rounded-sm border border-[#c59b53] bg-[#c59b53] px-4 py-2 font-body text-sm font-semibold text-[#120e0b] transition-colors hover:bg-[#d6ad63]"
                   >
-                    Download Resume PDF
+                    <span aria-hidden="true">📄</span>
+                    <span>Download / View Resume (PDF)</span>
                   </a>
                 ) : (
                   <button
@@ -104,7 +94,7 @@ export function SpeedrunView({
                     onClick={() => onOpenFoyerSlot('bio-resume-folio')}
                     className="inline-flex min-h-[42px] items-center gap-2 rounded-sm border border-[#c59b53] bg-[#c59b53] px-4 py-2 font-body text-sm font-semibold text-[#120e0b] transition-colors hover:bg-[#d6ad63] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e9dec9]"
                   >
-                    Resume PDF Slot
+                    Open Bio &amp; Resume Folio
                   </button>
                 )}
 
@@ -136,7 +126,7 @@ export function SpeedrunView({
               Project Directory by Discipline
             </h2>
             <p className="font-mono text-xs text-[#a8967c]">
-              11 Reserved Project Slots · Click any card to inspect its Manor folio
+              12 Portfolio Projects · Click any card to inspect its Manor folio
             </p>
           </div>
 

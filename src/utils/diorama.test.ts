@@ -183,7 +183,9 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.equal(foyer.hotspots.length, 3);
   const portrait = foyer.hotspots.find((h) => h.id === 'bio-resume-folio');
   assert.ok(portrait?.hitbox);
-  assert.ok(portrait.plannedElements.some((el) => /GitHub/i.test(el)));
+  assert.equal(portrait.kind, 'bio-folio');
+  assert.ok(portrait.summary.includes('Arizona State University (4.0 GPA)'));
+  assert.ok(!portrait.placeholderTag.includes('PROJECT PLACEHOLDER'));
   const safeStub = foyer.hotspots.find((h) => h.id === 'hidden-safe-stub');
   assert.equal(safeStub?.hiddenFromStage, true);
   const plaque = foyer.hotspots.find((h) => h.id === 'blue-armor-plaque');
@@ -251,6 +253,14 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   const arcade = ROOM_CONFIGS.arcade;
   assert.equal(arcade.hotspots.length, 4);
   assert.ok(arcade.hotspots.every((h) => Boolean(h.hitbox)));
+  const pong = arcade.hotspots.find((h) => h.id === 'pong-cabinet');
+  assert.ok(pong);
+  assert.equal(pong.markdownAssetUrl, './assets/Pong%20Description.md');
+  assert.equal(pong.placeholderTag, 'WING II · ARCANE ARCADE');
+  assert.equal(pong.subtitle, '');
+  assert.ok(pong.markdownFallback?.includes('## Post-Mortem'));
+  assert.equal(pong.codeUrl, 'https://github.com/Offuttjer/Pong');
+  assert.ok(!pong.placeholderTag.includes('PROJECT PLACEHOLDER'));
   assert.equal(arcade.doorways?.length, 3);
   const fireplaceSecret = arcade.doorways?.find((d) => d.isSecret);
   assert.ok(fireplaceSecret);

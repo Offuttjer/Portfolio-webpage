@@ -63,9 +63,9 @@ test('ASSET_MANIFEST matches the asset contract with all four room midgrounds wi
   });
   assert.equal(findProjectById('github-contact')?.id, 'bio-resume-folio');
   assert.equal(findProjectById('tabletop-xr-prototypes')?.id, 'xr-spatial-prototypes');
-  assert.equal(ASSET_MANIFEST.media.realPortrait, null);
+  assert.equal(ASSET_MANIFEST.media.realPortrait, './assets/portfolio.jpg');
   assert.equal(ASSET_MANIFEST.media.cookbookPhoto, null);
-  assert.equal(ASSET_MANIFEST.media.resumePdf, null);
+  assert.equal(ASSET_MANIFEST.media.resumePdf, './assets/Jeremy%20Offutt%20resume.pdf');
   assert.equal(ASSET_MANIFEST.media.theaterVideoEmbedUrl, null);
   assert.equal(ASSET_MANIFEST.builds.pongEmbedUrl, null);
 });

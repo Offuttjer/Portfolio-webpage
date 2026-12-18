@@ -3,6 +3,8 @@ import { ASSET_MANIFEST } from '../config/assetManifest';
 import type { ProjectPlaceholderSlot } from '../data/manorData';
 import { isValidPlainTextAsset } from '../utils/safeLock';
 import { HiddenSafeVault } from './HiddenSafeVault';
+import { MarkdownFolioView } from './MarkdownFolioView';
+import { PortraitFrame } from './PortraitFrame';
 
 interface ProjectFolioModalProps {
   project: ProjectPlaceholderSlot | null;
@@ -289,6 +291,156 @@ function ClueScrapView({
   );
 }
 
+const STUDIO_LINKS = {
+  github: 'https://github.com/Offuttjer',
+  linkedin: 'https://www.linkedin.com/in/jeremy-offutt-962650338',
+  email: 'offuttjeremya@gmail.com',
+} as const;
+
+function BioResumeFolioView({
+  project,
+  onClose,
+}: {
+  project: ProjectPlaceholderSlot;
+  onClose: () => void;
+}) {
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  const handleCopyEmail = () => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(STUDIO_LINKS.email)
+      .then(() => {
+        setEmailCopied(true);
+        window.setTimeout(() => setEmailCopied(false), 1800);
+      })
+      .catch(() => {
+        // Ignore clipboard denial in restricted iframe contexts
+      });
+  };
+
+  return (
+    <div data-testid="bio-resume-folio-modal" className="relative">
+      {/* Finished Folio Header */}
+      <div className="flex items-start justify-between gap-4 border-b border-[rgba(197,155,83,0.24)] pb-4">
+        <div>
+          <h2
+            id="folio-modal-title"
+            className="font-display text-2xl font-semibold tracking-tight text-[#e9dec9] sm:text-3xl"
+          >
+            {project.title}
+          </h2>
+          <p className="mt-1.5 font-mono text-xs leading-relaxed text-[#c59b53]">
+            {project.subtitle}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={`Close ${project.title}`}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[rgba(197,155,83,0.3)] bg-[#120e0b] font-mono text-sm text-[#a8967c] transition-colors hover:border-[#c59b53] hover:text-[#e9dec9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* Portrait & Editorial Bio */}
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 sm:grid-cols-[200px_1fr]">
+        <PortraitFrame
+          src={ASSET_MANIFEST.media.realPortrait}
+          alt="Jeremy Offutt"
+          className="mx-auto w-full max-w-[200px] sm:mx-0"
+        />
+
+        <div className="flex flex-col justify-between space-y-5">
+          <p className="font-body text-[15.5px] leading-relaxed text-[#e9dec9]/92">
+            {project.summary}
+          </p>
+
+          {/* Primary Resume Action */}
+          {ASSET_MANIFEST.media.resumePdf && (
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href={ASSET_MANIFEST.media.resumePdf}
+                target="_blank"
+                rel="noopener noreferrer"
+                download="Jeremy_Offutt_Resume.pdf"
+                data-testid="folio-resume-link"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-sm border border-[#c59b53] bg-[#c59b53] px-5 py-2 font-body text-sm font-semibold text-[#120e0b] transition-colors hover:bg-[#d8b168] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e9dec9]"
+              >
+                <span aria-hidden="true">📄</span>
+                <span>Download / View Resume (PDF)</span>
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Direct Contact & Studio Links */}
+      <div className="mt-6 border-t border-[rgba(197,155,83,0.2)] pt-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#a8967c]">
+          Connect &amp; Contact
+        </p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <a
+            href={STUDIO_LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="folio-github-link"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-sm border border-[rgba(197,155,83,0.38)] bg-[#140f0c] px-4 py-2 font-body text-sm font-medium text-[#e9dec9] transition-colors hover:border-[#c59b53] hover:text-[#c59b53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+          >
+            <span>GitHub</span>
+            <span aria-hidden="true" className="font-mono text-xs text-[#c59b53]">
+              ↗
+            </span>
+          </a>
+
+          <a
+            href={STUDIO_LINKS.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="folio-linkedin-link"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-sm border border-[rgba(197,155,83,0.38)] bg-[#140f0c] px-4 py-2 font-body text-sm font-medium text-[#e9dec9] transition-colors hover:border-[#c59b53] hover:text-[#c59b53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+          >
+            <span>LinkedIn</span>
+            <span aria-hidden="true" className="font-mono text-xs text-[#c59b53]">
+              ↗
+            </span>
+          </a>
+
+          <a
+            href={`mailto:${STUDIO_LINKS.email}`}
+            data-testid="folio-email-link"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-sm border border-[rgba(197,155,83,0.38)] bg-[#140f0c] px-4 py-2 font-body text-sm font-medium text-[#e9dec9] transition-colors hover:border-[#c59b53] hover:text-[#c59b53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+          >
+            <span>{STUDIO_LINKS.email}</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            data-testid="folio-copy-email-btn"
+            className="inline-flex min-h-[40px] items-center rounded-sm border border-[rgba(92,141,137,0.45)] bg-[#140f0c] px-3.5 py-2 font-mono text-xs text-[#8dbab5] transition-colors hover:border-[#c59b53] hover:text-[#e9dec9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+          >
+            {emailCopied ? 'Copied Email' : 'Copy Email'}
+          </button>
+        </div>
+
+        <div className="mt-5 flex justify-end border-t border-[rgba(197,155,83,0.16)] pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-[40px] items-center rounded-sm border border-[rgba(197,155,83,0.4)] bg-[#120e0b] px-4 py-2 font-body text-sm text-[#e9dec9] transition-colors hover:border-[#c59b53] hover:text-[#c59b53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+          >
+            Close Folio
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) {
   useEffect(() => {
     if (!project) return;
@@ -306,6 +458,10 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
   const isHiddenSafe = project.kind === 'safe-stub';
   const isPlaque = project.kind === 'plaque';
   const isClueScrap = project.kind === 'clue-scrap';
+  const isBioFolio = project.kind === 'bio-folio';
+  const isMarkdownFolio = Boolean(
+    project.markdownAssetUrl || project.markdownFallback
+  );
 
   return (
     <div
@@ -319,11 +475,21 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
         role="dialog"
         aria-modal="true"
         aria-labelledby="folio-modal-title"
-        className={`relative max-h-[92vh] w-full overflow-y-auto rounded-sm ${
-          isClueScrap
-            ? 'max-w-2xl border border-[rgba(197,155,83,0.22)] bg-[#140f0c]/95 p-5 shadow-[0_28px_72px_rgba(0,0,0,0.85)] sm:p-6'
-            : `folio-surface p-5 sm:p-7 ${
-                isHiddenSafe ? 'max-w-4xl' : isPlaque ? 'max-w-xl' : 'max-w-2xl'
+        className={`relative w-full rounded-sm ${
+          isMarkdownFolio
+            ? 'folio-surface flex max-h-[88vh] max-w-3xl flex-col overflow-hidden p-5 sm:p-7'
+            : `max-h-[92vh] overflow-y-auto ${
+                isClueScrap
+                  ? 'max-w-2xl border border-[rgba(197,155,83,0.22)] bg-[#140f0c]/95 p-5 shadow-[0_28px_72px_rgba(0,0,0,0.85)] sm:p-6'
+                  : `folio-surface p-5 sm:p-7 ${
+                      isHiddenSafe
+                        ? 'max-w-4xl'
+                        : isPlaque
+                          ? 'max-w-xl'
+                          : isBioFolio
+                            ? 'max-w-3xl'
+                            : 'max-w-2xl'
+                    }`
               }`
         }`}
       >
@@ -333,6 +499,10 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
           <EngravedPlaqueView project={project} onClose={onClose} />
         ) : isClueScrap ? (
           <ClueScrapView project={project} onClose={onClose} />
+        ) : isBioFolio ? (
+          <BioResumeFolioView project={project} onClose={onClose} />
+        ) : isMarkdownFolio ? (
+          <MarkdownFolioView project={project} onClose={onClose} />
         ) : (
           <>
             {/* Header */}
@@ -397,56 +567,6 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
                   </p>
                 </>
               )}
-            </div>
-          </div>
-        )}
-
-        {project.id === 'bio-resume-folio' && (
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[160px_1fr]">
-            <div className="flex aspect-[3/4] flex-col items-center justify-center rounded-sm border border-dashed border-[rgba(197,155,83,0.4)] bg-[#120e0b] p-3 text-center">
-              {ASSET_MANIFEST.media.realPortrait ? (
-                <img
-                  src={ASSET_MANIFEST.media.realPortrait}
-                  alt="Jeremy Offutt portrait"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="font-mono text-[11px] text-[#c59b53]">
-                  [IMAGE PLACEHOLDER: jeremy_real_photo.webp]
-                </span>
-              )}
-            </div>
-            <div className="flex flex-col justify-between rounded-sm border border-[rgba(197,155,83,0.2)] bg-[#120e0b]/70 p-4">
-              <p className="font-body text-sm leading-relaxed text-[#a8967c]">
-                Reserved for Jeremy Offutt&apos;s narrative studio biography covering
-                Computer Science, Game Design (board, video, XR), Immersive Theater,
-                and Fiction &amp; Nonfiction Writing.
-              </p>
-              <div className="mt-4 space-y-3">
-                {ASSET_MANIFEST.media.resumePdf ? (
-                  <a
-                    href={ASSET_MANIFEST.media.resumePdf}
-                    download="Jeremy_Offutt_Resume.pdf"
-                    className="inline-flex items-center gap-2 rounded-sm border border-[#c59b53] bg-[#c59b53] px-4 py-2 font-body text-sm font-semibold text-[#120e0b]"
-                  >
-                    Download Jeremy_Offutt_Resume.pdf
-                  </a>
-                ) : (
-                  <p className="font-mono text-xs text-[#5c8d89]">
-                    [FILE PLACEHOLDER: Jeremy_Offutt_Resume.pdf]
-                  </p>
-                )}
-
-                <div className="border-t border-[rgba(197,155,83,0.18)] pt-3">
-                  <p className="font-mono text-[11px] text-[#c59b53]">
-                    GitHub &amp; Studio Contact Slots
-                  </p>
-                  <p className="mt-1 font-mono text-[11px] text-[#a8967c]">
-                    [LINK: GitHub] · [LINK: LinkedIn] · [ACTION: Direct Email]
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
         )}

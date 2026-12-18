@@ -32,9 +32,9 @@ export const ASSET_MANIFEST: AssetManifest = {
     library: { midground: './assets/library_mid.jpeg', foreground: null },
   },
   media: {
-    realPortrait: null,
+    realPortrait: './assets/portfolio.jpg',
     cookbookPhoto: null,
-    resumePdf: null,
+    resumePdf: './assets/Jeremy%20Offutt%20resume.pdf',
     theaterVideoEmbedUrl: null,
     hiddenSafe: './assets/safe1.jpeg',
   },

@@ -1,4 +1,5 @@
 import type { RoomRouteId } from '../utils/router';
+import { PONG_DESCRIPTION_FALLBACK } from '../utils/folioMarkdown';
 import { LIBRARY_CLUE_CODED_TEXT } from '../utils/safeLock';
 
 export interface RoomLayerPlaceholder {
@@ -39,7 +40,10 @@ export interface ProjectPlaceholderSlot {
   plaqueTextAssetUrl?: string;
   scrapText?: string;
   scrapTextAssetUrl?: string;
-  kind: 'project' | 'safe-stub' | 'plaque' | 'clue-scrap';
+  markdownAssetUrl?: string;
+  markdownFallback?: string;
+  codeUrl?: string;
+  kind: 'project' | 'safe-stub' | 'plaque' | 'clue-scrap' | 'bio-folio';
 }
 
 export interface DoorwayLink {
@@ -112,25 +116,15 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'bio-resume-folio',
         room: 'foyer',
         hotspotLabel: 'Ornate Portrait',
-        placeholderTag: '[PROJECT PLACEHOLDER: Bio, Resume, GitHub & Contact Folio]',
-        title: 'Bio, Resume & Contact Folio',
-        subtitle: 'Ornate Portrait · Identity, Credentials & Studio Links',
+        placeholderTag: 'Wing I · Identity & Credentials',
+        title: 'Jeremy Offutt — Bio, Resume & Contact Folio',
+        subtitle:
+          'Computer Science (4.0 GPA) · Interactive Systems, Game & XR Design, Immersive Theater & Writing',
         speedrunCategory: null,
         summary:
-          'Combined studio folio for Jeremy Offutt’s biography, real portrait photography, downloadable Resume PDF, GitHub repositories, LinkedIn profile, and direct studio contact links.',
-        expectedAssets: [
-          'jeremy_real_photo.webp',
-          'Jeremy_Offutt_Resume.pdf',
-          'GitHub, LinkedIn & direct studio email links',
-        ],
-        plannedElements: [
-          'Real portrait frame (reads from ASSET_MANIFEST.media.realPortrait)',
-          'Editorial studio bio spanning CS, Game Design, XR, and Writing',
-          'Downloadable Resume PDF button (reads from ASSET_MANIFEST.media.resumePdf)',
-          'GitHub profile & pinned repositories link slot',
-          'LinkedIn profile link slot',
-          'Direct email contact action slot',
-        ],
+          "I build interactive worlds, systems, and live experiences at the crossroads of computer science, game and XR design, stagecraft, and narrative storytelling. Pursuing a B.S. in Computer Science at Arizona State University (4.0 GPA), my background spans C, C++, Java, Python, Scheme, and Unity alongside stage management, 360-degree immersive theater (Memories of Wonder at ASU's MIX Center), tabletop RPG design (Dragons and Dice Rolls), and short fiction/nonfiction writing.",
+        expectedAssets: ['portfolio.jpg', 'Jeremy Offutt resume.pdf'],
+        plannedElements: [],
         position: { x: 50, y: 57 },
         hitbox: {
           left: 46,
@@ -140,7 +134,7 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           zIndex: 18,
           borderRadius: '6%',
         },
-        kind: 'project',
+        kind: 'bio-folio',
       },
       {
         id: 'hidden-safe-stub',
@@ -294,19 +288,18 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'pong-cabinet',
         room: 'arcade',
         hotspotLabel: 'Pong Cabinet',
-        placeholderTag: '[PROJECT PLACEHOLDER: #pong-embed-slot + Post-Mortem]',
-        title: 'Pong Cabinet',
-        subtitle: 'Clockwork Cabinet · Isolated Embed & Post-Mortem',
+        placeholderTag: 'WING II · ARCANE ARCADE',
+        title: 'Pong & Quad Pong',
+        subtitle: '',
         speedrunCategory: 'games-cs',
         summary:
-          'Isolated embed container reserved for Jeremy’s own Pong build, paired with a Post-Mortem and GitHub repository slot.',
+          'Classic Pong built from scratch in Python (3.12) and Pygame (2.6) without a tutorial, paired with a four-sided survival variant called Quad Pong and an engineering post-mortem.',
         embedSlotId: 'pong-embed-slot',
-        expectedAssets: ['ASSET_MANIFEST.builds.pongEmbedUrl', 'Post-Mortem notes', 'GitHub link'],
-        plannedElements: [
-          'Isolated #pong-embed-slot container (Pong intentionally not coded in Phase 1)',
-          'Engineering post-mortem folio section',
-          'GitHub source link placeholder',
-        ],
+        expectedAssets: ['public/assets/Pong Description.md'],
+        plannedElements: [],
+        markdownAssetUrl: './assets/Pong%20Description.md',
+        markdownFallback: PONG_DESCRIPTION_FALLBACK,
+        codeUrl: 'https://github.com/Offuttjer/Pong',
         position: { x: 20, y: 44 },
         hitbox: {
           left: 24.5,
