@@ -1,7 +1,7 @@
 ## Description
 This is Classic Pong built from scratch in Python (3.12) and Pygame (2.6) with a twist. I included a variant called **Quad Pong**, a four-sided survival mode where the game ends as soon as the first player gives up 5 points.
 
-* **Structure:** I aimed to practice clean OOP principles (and learned along the way that I didn't do as well on this project as I would have liked). I split the codebase across `Ball.py`, `Paddle.py`, `Score.py`, `menu.py`, `multiplayer.py`, `settings.py`, `pongMain.py`, and `quadpong.py`, using `pygame.math.Vector2` for movement and collisions.
+* **Structure:** I aimed to practice clean OOP principles (and learned along the way that I didn't do as well on this project as I would have liked). I split the codebase across eight modules and used `pygame.math.Vector2` for movement and collisions.
 * **Goal:** Build the original from scratch without a tutorial to practice OOP, game loops, and splitting code into clean modules.
 
 ---
