@@ -34,6 +34,42 @@ This is Classic Pong built from scratch in Python (3.12) and Pygame (2.6) with a
 * Add controller support for local Quad Pong—or networking so it can be played over the internet.
 * Add audio, visual polish (like hit effects), and a cleaner UI.`;
 
+export const RANDOM_LAND_GENERATOR_FALLBACK = `## Description
+A C++ particle-deposition ("dirtball") terrain generator that goes beyond the class assignment to encode full-color \`.bmp\` biome maps from scratch with no external graphics libraries. It takes user parameters, drops dirtballs onto a 2D grid (\`land_raw.txt\`), normalizes elevation to a max of 255 (\`land_normalized.txt\`), renders an ASCII preview, and writes binary headers and pixel bytes to a \`.bmp\` file.
+* **Structure:** I built this procedurally without objects. I did normalize, render a map in ASCII, and encode it in BMP. Everything is in \`dirtball.cpp\`, passing terrain data through multiple intermediate text files.
+* **Goal:** Demonstrate file I/O and array manipulation, and go beyond the assignment to build something visually cool.
+
+## Post-Mortem
+* **What Went Right:** Saving intermediate stages (\`land_raw.txt\`, \`land_normalized.txt\`, \`land_polished.txt\`) made debugging the terrain math way easier. It was difficult to figure out that I needed to pad the lines and how the BMP header worked, but I got it working reliably.
+* **Trade-Offs & Tech Debt:** I didn't build with modularity in mind. The simulation, normalization, ASCII rendering, and BMP encoding all live together in \`dirtball.cpp\`. On a v2 pass, I'd split those into focused modules (\`TerrainGrid\`, \`Normalizer\`, \`BmpWriter\`) and add deterministic seeds.
+* **Next Iterations:** A neighbor-averaging smoothing pass for softer coastlines, steepest-descent river carving, and cleaner CLI presets.`;
+
+export const SNARKY_POETRY_GENERATOR_FALLBACK = `## Description
+A playful Python experiment built shortly after \`gpt-4o-mini\` rolled out (late 2024) that pairs \`nltk\` text processing with the OpenAI API inside a \`tkinter\` interface to generate structured, snarky verse.
+
+* **Structure:** A single 224-line Python script (\`Snarky Poetry generator.py\`) combining \`nltk\` tokenization/POS tagging (\`NN\`, \`VB\`, \`JJ\`, \`RB\`), a \`theme_inversions\` dictionary (10 earnest-to-snarky flips), 10 poem structures, and a \`tkinter\` GUI with \`.txt\` export.
+* **Goal:** Lean into a silly premise and learn prompt engineering by testing how well constraints (poetic form, rhyme scheme, and theme inversion) could steer an LLM.
+
+## Post-Mortem
+* **What Went Right:** Treating this as a prompt-engineering playground worked—filtering input down to key parts of speech and flipping themes (like *love* to *dystopia* or *hope* to *cynicism*) before building the prompt gave the poems a lot more comedic personality than passing raw user text straight to the model. Logging the final prompt (\`DEBUG: Prompt sent to OpenAI:\`) also made it easy to see what the model was actually receiving.
+* **Trade-Offs & Tech Debt:** A couple of features were wired up halfway while prototyping: the \`Short / Medium / Long\` length slider updates its label without feeding into the prompt (\`max_tokens=100\` is hardcoded), and \`poem_structures\` defines line counts and syllable patterns that \`generate_poem()\` never actually inserts into the prompt. Also, the OpenAI call runs directly inside the \`generate_poem()\` button handler, so the UI waits synchronously for each response.
+* **Next Iterations:** Wire the length slider and syllable/line constraints into the prompt, move API calls off the main UI thread.`;
+
+export const FORGETFUL_LITTLE_SEEDLINGS_FALLBACK = `# Forgetful Little Seedlings
+
+## Description
+Audience members wrote a painful memory on a seed packet and carried it into the room with them. Sharp friction hit first—surround sound, 360-degree wall and floor projections, and community voice recordings pulled the weight to the surface. Then the space softened into calm catharsis. We closed in communal joy and dance.
+## Role
+Project Manager & Experience Designer, ASU MIX Center
+## Post-Mortem
+- **Scope & Creative Triage:** Many of our team's ideas were genuinely great. Saying "not yet" was hard. I spent heavy energy managing everyone's time. Even so, we still lacked a working dress rehearsal an hour before curtain call.
+- **Management Fix:** Next time, I will set an earlier scope freeze. Better to cut a great idea early than run into curtain without a full dress rehearsal.
+## Credits
+- Production & spatial media team: ASU MIX Center cohort (Aubry Dalley, Jeremy Offutt, Ethan Pole, Christopher Roth).
+- Archive & clip captures: Aubry Dalley.
+
+- **Recording Note:** The linked Drive clips show specific sections (Uncomfortable Scene, Narration, Contemplative Dance). They are not one continuous 360° capture.`;
+
 const INLINE_TOKEN_RE = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
 
 export function parseInlineMarkdown(text: string): MarkdownInlineToken[] {
@@ -110,6 +146,12 @@ export function parseFolioMarkdown(markdown: string): MarkdownBlock[] {
       flushParagraph();
       flushList();
       blocks.push({ type: 'h2', text: line.slice(3).trim() });
+      continue;
+    }
+
+    if (line.startsWith('# ')) {
+      flushParagraph();
+      flushList();
       continue;
     }
 

@@ -218,6 +218,32 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
       'xr-spatial-prototypes',
     ]
   );
+  const mainStage = theater.hotspots.find((h) => h.id === 'immersive-theater-pixera');
+  assert.ok(mainStage);
+  assert.equal(mainStage.title, 'Forgetful Little Seedlings');
+  assert.equal(mainStage.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(mainStage.subtitle, '');
+  assert.equal(mainStage.markdownAssetUrl, './assets/seedlings%20description.md');
+  assert.equal(mainStage.galleryAfterDescription, true);
+  assert.equal(mainStage.galleryImages?.length, 4);
+  assert.equal(
+    mainStage.galleryImages?.[1]?.caption,
+    '360° panorama — healing land. Empty theater'
+  );
+  assert.deepEqual(mainStage.externalLinks, [
+    {
+      label: 'Uncomfortable Scene',
+      url: 'https://drive.google.com/file/d/1yujxb3YBDuWQCzPsqS9l51oYe-6e1WeE/view',
+    },
+    {
+      label: 'Narration',
+      url: 'https://drive.google.com/file/d/1XvyhFx8T-RJJyZ8UOle6vsqnP_lCKV0n/view',
+    },
+    {
+      label: 'Contemplative Dance',
+      url: 'https://drive.google.com/file/d/1zQ842EqumcY7rAhkhpd6YagUahEbfTY2/view',
+    },
+  ]);
   const boardGame = theater.hotspots.find((h) => h.id === 'board-game-ttrpg-design');
   assert.ok(boardGame && /Dragons and Dice Rolls/i.test(boardGame.title));
   assert.equal(theater.doorways?.length, 3);
@@ -251,7 +277,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.equal(librarySecret.confirmPrompt, 'You Found a Secret Passage! Enter?');
 
   const arcade = ROOM_CONFIGS.arcade;
-  assert.equal(arcade.hotspots.length, 4);
+  assert.equal(arcade.hotspots.length, 5);
   assert.ok(arcade.hotspots.every((h) => Boolean(h.hitbox)));
   const pong = arcade.hotspots.find((h) => h.id === 'pong-cabinet');
   assert.ok(pong);
@@ -261,6 +287,24 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.ok(pong.markdownFallback?.includes('## Post-Mortem'));
   assert.equal(pong.codeUrl, 'https://github.com/Offuttjer/Pong');
   assert.ok(!pong.placeholderTag.includes('PROJECT PLACEHOLDER'));
+  const randomLand = arcade.hotspots.find((h) => h.id === 'random-land-generator');
+  assert.ok(randomLand);
+  assert.equal(randomLand.markdownAssetUrl, './assets/Random%20Land%20Generator.md');
+  assert.equal(randomLand.previewImageUrl, './assets/land_map.png');
+  assert.equal(randomLand.placeholderTag, 'WING II · ARCANE ARCADE');
+  assert.equal(randomLand.subtitle, '');
+  assert.ok(randomLand.markdownFallback?.includes('## Post-Mortem'));
+  assert.equal(randomLand.codeUrl, 'https://github.com/Offuttjer/Random-Land-generator');
+  assert.ok(!randomLand.placeholderTag.includes('PROJECT PLACEHOLDER'));
+  const enigma = arcade.hotspots.find((h) => h.id === 'enigma-simulator');
+  const poetry = arcade.hotspots.find((h) => h.id === 'snarky-poetry-generator');
+  assert.ok(enigma?.hitbox && poetry?.hitbox);
+  assert.ok(enigma.hitbox.top + enigma.hitbox.height <= poetry.hitbox.top);
+  assert.equal(poetry.title, 'Sophisticated Snarky Poetry Generator');
+  assert.equal(poetry.placeholderTag, 'WING II · ARCANE ARCADE');
+  assert.equal(poetry.subtitle, '');
+  assert.equal(poetry.markdownAssetUrl, './assets/snarky%20poetry%20generator.md');
+  assert.equal(poetry.codeUrl, 'https://github.com/Offuttjer/poetry');
   assert.equal(arcade.doorways?.length, 3);
   const fireplaceSecret = arcade.doorways?.find((d) => d.isSecret);
   assert.ok(fireplaceSecret);

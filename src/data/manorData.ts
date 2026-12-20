@@ -1,5 +1,10 @@
 import type { RoomRouteId } from '../utils/router';
-import { PONG_DESCRIPTION_FALLBACK } from '../utils/folioMarkdown';
+import {
+  FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
+  PONG_DESCRIPTION_FALLBACK,
+  RANDOM_LAND_GENERATOR_FALLBACK,
+  SNARKY_POETRY_GENERATOR_FALLBACK,
+} from '../utils/folioMarkdown';
 import { LIBRARY_CLUE_CODED_TEXT } from '../utils/safeLock';
 
 export interface RoomLayerPlaceholder {
@@ -42,6 +47,19 @@ export interface ProjectPlaceholderSlot {
   scrapTextAssetUrl?: string;
   markdownAssetUrl?: string;
   markdownFallback?: string;
+  previewImageUrl?: string;
+  previewImageAlt?: string;
+  galleryAfterDescription?: boolean;
+  galleryImages?: Array<{
+    src: string;
+    alt: string;
+    caption: string;
+    wide?: boolean;
+  }>;
+  externalLinks?: Array<{
+    label: string;
+    url: string | null;
+  }>;
   codeUrl?: string;
   kind: 'project' | 'safe-stub' | 'plaque' | 'clue-scrap' | 'bio-folio';
 }
@@ -122,7 +140,7 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
           'Computer Science (4.0 GPA) · Interactive Systems, Game & XR Design, Immersive Theater & Writing',
         speedrunCategory: null,
         summary:
-          "I build interactive worlds, systems, and live experiences at the crossroads of computer science, game and XR design, stagecraft, and narrative storytelling. Pursuing a B.S. in Computer Science at Arizona State University (4.0 GPA), my background spans C, C++, Java, Python, Scheme, and Unity alongside stage management, 360-degree immersive theater (Memories of Wonder at ASU's MIX Center), tabletop RPG design (Dragons and Dice Rolls), and short fiction/nonfiction writing.",
+          "I build interactive worlds, systems, and live experiences at the crossroads of computer science, game and XR design, stagecraft, and narrative storytelling. Pursuing a B.S. in Computer Science at Arizona State University (4.0 GPA), my background spans C, C++, Java, Python, Scheme, and Unity alongside stage management, 360-degree immersive theater (Forgetful Little Seedlings at ASU's MIX Center), tabletop RPG design (Dragons and Dice Rolls), and short fiction/nonfiction writing.",
         expectedAssets: ['portfolio.jpg', 'Jeremy Offutt resume.pdf'],
         plannedElements: [],
         position: { x: 50, y: 57 },
@@ -342,18 +360,19 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'random-land-generator',
         room: 'arcade',
         hotspotLabel: "Cartographer's Light-Table",
-        placeholderTag: '[PROJECT PLACEHOLDER: Random Land Generator]',
+        placeholderTag: 'WING II · ARCANE ARCADE',
         title: 'Random Land Generator',
-        subtitle: "Cartographer's Light-Table · Procedural Generation",
+        subtitle: '',
         speedrunCategory: 'games-cs',
         summary:
-          'Interactive procedural terrain demo embed slot accompanied by an algorithm breakdown and GitHub repository link.',
-        expectedAssets: ['Interactive demo embed slot', 'Procedural algorithm breakdown', 'GitHub link'],
-        plannedElements: [
-          'Interactive procedural map embed container placeholder',
-          'Algorithm & noise/biome pipeline breakdown slot',
-          'GitHub repository link placeholder',
-        ],
+          'A C++ particle-deposition terrain generator that normalizes elevation grids, renders ASCII previews, and encodes full-color .bmp biome maps from scratch.',
+        expectedAssets: ['public/assets/Random Land Generator.md', 'public/assets/land_map.png'],
+        plannedElements: [],
+        markdownAssetUrl: './assets/Random%20Land%20Generator.md',
+        markdownFallback: RANDOM_LAND_GENERATOR_FALLBACK,
+        previewImageUrl: './assets/land_map.png',
+        previewImageAlt: 'Procedural terrain biome map generated as a full-color BMP by Random Land Generator',
+        codeUrl: 'https://github.com/Offuttjer/Random-Land-generator',
         position: { x: 63, y: 42 },
         hitbox: {
           left: 25.5,
@@ -383,12 +402,38 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         ],
         position: { x: 82, y: 54 },
         hitbox: {
-          left: 79.5,
-          top: 59.5,
-          width: 22.5,
-          height: 46.5,
+          left: 79,
+          top: 55.5,
+          width: 20.5,
+          height: 26.5,
           zIndex: 22,
-          borderRadius: '14% 6% 0% 0%',
+          borderRadius: '14% 6% 4% 4%',
+        },
+        kind: 'project',
+      },
+      {
+        id: 'snarky-poetry-generator',
+        room: 'arcade',
+        hotspotLabel: 'Rolled Scrolls',
+        placeholderTag: 'WING II · ARCANE ARCADE',
+        title: 'Sophisticated Snarky Poetry Generator',
+        subtitle: '',
+        speedrunCategory: 'games-cs',
+        summary:
+          'A playful Python experiment pairing nltk part-of-speech tagging and theme inversions with the OpenAI API inside a tkinter GUI to generate structured, snarky verse.',
+        expectedAssets: ['public/assets/snarky poetry generator.md'],
+        plannedElements: [],
+        markdownAssetUrl: './assets/snarky%20poetry%20generator.md',
+        markdownFallback: SNARKY_POETRY_GENERATOR_FALLBACK,
+        codeUrl: 'https://github.com/Offuttjer/poetry',
+        position: { x: 94.8, y: 91.2 },
+        hitbox: {
+          left: 90.0,
+          top: 83.0,
+          width: 9.8,
+          height: 16.5,
+          zIndex: 24,
+          borderRadius: '14% 14% 4% 4%',
         },
         kind: 'project',
       },
@@ -473,17 +518,54 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'immersive-theater-pixera',
         room: 'theater',
         hotspotLabel: 'Main Stage Screen',
-        placeholderTag: '[PROJECT PLACEHOLDER: Immersive Theater Recording & Pixera Pipeline]',
-        title: 'Immersive Theater Recording & Pixera Pipeline',
-        subtitle: 'Main Stage Screen · Spatial Media & Cue Systems',
+        placeholderTag: 'WING III · BLACK BOX THEATER',
+        title: 'Forgetful Little Seedlings',
+        subtitle: '',
         speedrunCategory: 'xr-theater',
         summary:
-          'Video embed container (YouTube/Vimeo) and spatial cue / Pixera media server pipeline diagram placeholder.',
-        expectedAssets: ['ASSET_MANIFEST.media.theaterVideoEmbedUrl', 'Pixera spatial cue diagram'],
-        plannedElements: [
-          'Video embed slot (reads from ASSET_MANIFEST.media.theaterVideoEmbedUrl)',
-          'Spatial cue routing & Pixera pipeline architecture diagram placeholder',
-          'Production role & technical breakdown notes slot',
+          "360-degree immersive theater experience at ASU's MIX Center guiding audiences from sharp friction and surround media into calm catharsis and communal dance.",
+        expectedAssets: [],
+        plannedElements: [],
+        markdownAssetUrl: './assets/seedlings%20description.md',
+        markdownFallback: FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
+        galleryAfterDescription: true,
+        galleryImages: [
+          {
+            src: './assets/Screenshot%202026-12-18%20192406.png',
+            alt: '360-degree panorama of Forgetful Little Seedlings with live audience during the friction and tension phase',
+            caption: '360° panorama — live audience during the friction/tension phase',
+            wide: true,
+          },
+          {
+            src: './assets/Screenshot%202026-12-18%20192431.png',
+            alt: '360-degree panorama of the healing land in an empty theater showing the projected pastoral world',
+            caption: '360° panorama — healing land. Empty theater',
+            wide: true,
+          },
+          {
+            src: './assets/seedpacket%20and%20pots.jpg',
+            alt: 'Tactile seed packets, pens, and peat planter pots prepared for audience participation',
+            caption: 'Tactile seed-packet and planter setup',
+          },
+          {
+            src: './assets/team%20photo.jpg',
+            alt: 'Production team standing inside the projection-mapped stage environment',
+            caption: 'Production team behind the show',
+          },
+        ],
+        externalLinks: [
+          {
+            label: 'Uncomfortable Scene',
+            url: 'https://drive.google.com/file/d/1yujxb3YBDuWQCzPsqS9l51oYe-6e1WeE/view',
+          },
+          {
+            label: 'Narration',
+            url: 'https://drive.google.com/file/d/1XvyhFx8T-RJJyZ8UOle6vsqnP_lCKV0n/view',
+          },
+          {
+            label: 'Contemplative Dance',
+            url: 'https://drive.google.com/file/d/1zQ842EqumcY7rAhkhpd6YagUahEbfTY2/view',
+          },
         ],
         position: { x: 59, y: 53 },
         hitbox: {

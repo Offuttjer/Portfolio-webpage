@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
   parseFolioMarkdown,
   parseInlineMarkdown,
   PONG_DESCRIPTION_FALLBACK,
+  RANDOM_LAND_GENERATOR_FALLBACK,
+  SNARKY_POETRY_GENERATOR_FALLBACK,
 } from './folioMarkdown';
 
 test('parseInlineMarkdown parses bold, italic, code spans, and plain text accurately', () => {
@@ -46,4 +49,46 @@ test('PONG_DESCRIPTION_FALLBACK stays in sync with public/assets/Pong Descriptio
   assert.equal(PONG_DESCRIPTION_FALLBACK.trim(), diskContent);
   assert.ok(!diskContent.includes('Ball.py'));
   assert.ok(diskContent.includes('eight modules'));
+});
+
+test('RANDOM_LAND_GENERATOR_FALLBACK stays in sync with public/assets/Random Land Generator.md', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/Random Land Generator.md');
+  const diskContent = fs.readFileSync(filePath, 'utf8').trim();
+  assert.deepEqual(
+    parseFolioMarkdown(RANDOM_LAND_GENERATOR_FALLBACK),
+    parseFolioMarkdown(diskContent)
+  );
+  const blocks = parseFolioMarkdown(diskContent);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  const lists = blocks.filter((b) => b.type === 'list');
+  assert.deepEqual(h2s, ['Description', 'Post-Mortem']);
+  assert.equal(lists.length, 2);
+});
+
+test('SNARKY_POETRY_GENERATOR_FALLBACK stays in sync with public/assets/snarky poetry generator.md', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/snarky poetry generator.md');
+  const diskContent = fs.readFileSync(filePath, 'utf8').trim();
+  assert.deepEqual(
+    parseFolioMarkdown(SNARKY_POETRY_GENERATOR_FALLBACK),
+    parseFolioMarkdown(diskContent)
+  );
+  const blocks = parseFolioMarkdown(diskContent);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  const lists = blocks.filter((b) => b.type === 'list');
+  assert.deepEqual(h2s, ['Description', 'Post-Mortem']);
+  assert.equal(lists.length, 2);
+});
+
+test('FORGETFUL_LITTLE_SEEDLINGS_FALLBACK stays in sync with public/assets/seedlings description.md', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/seedlings description.md');
+  const diskContent = fs.readFileSync(filePath, 'utf8').trim();
+  assert.equal(FORGETFUL_LITTLE_SEEDLINGS_FALLBACK.trim(), diskContent);
+  const blocks = parseFolioMarkdown(diskContent);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  assert.deepEqual(h2s, ['Description', 'Role', 'Post-Mortem', 'Credits']);
+  assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => t.value.startsWith('# '))));
+  assert.ok(diskContent.includes('Project Manager & Experience Designer, ASU MIX Center'));
+  assert.ok(diskContent.includes('scope freeze'));
+  assert.ok(diskContent.includes('Aubry Dalley'));
+  assert.ok(diskContent.includes('Recording Note:'));
 });

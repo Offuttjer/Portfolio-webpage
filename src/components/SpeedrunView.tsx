@@ -70,7 +70,7 @@ export function SpeedrunView({
                   narrative storytelling. Pursuing a B.S. in Computer Science at Arizona
                   State University (4.0 GPA), my background spans C, C++, Java, Python,
                   Scheme, and Unity alongside stage management, 360-degree immersive
-                  theater (Memories of Wonder at ASU&apos;s MIX Center), tabletop RPG
+                  theater (Forgetful Little Seedlings at ASU&apos;s MIX Center), tabletop RPG
                   design (Dragons and Dice Rolls), and short fiction/nonfiction writing.
                 </p>
               </div>
@@ -126,7 +126,7 @@ export function SpeedrunView({
               Project Directory by Discipline
             </h2>
             <p className="font-mono text-xs text-[#a8967c]">
-              12 Portfolio Projects · Click any card to inspect its Manor folio
+              13 Portfolio Projects · Click any card to inspect its Manor folio
             </p>
           </div>
 

@@ -74,6 +74,112 @@ export function MarkdownFolioView({ project, onClose }: MarkdownFolioViewProps) 
 
   const blocks = parseFolioMarkdown(markdown);
 
+  const renderGallery = () =>
+    project.galleryImages && project.galleryImages.length > 0 ? (
+      <div
+        data-testid={`${project.id}-gallery`}
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+      >
+        {project.galleryImages.map((item, imgIdx) => (
+          <figure
+            key={imgIdx}
+            className={`flex flex-col overflow-hidden rounded-sm border border-[rgba(197,155,83,0.24)] bg-[#120e0b] p-2.5 ${
+              item.wide ? 'sm:col-span-2' : ''
+            }`}
+          >
+            <div className="flex flex-1 items-center justify-center">
+              <img
+                src={item.src}
+                alt={item.alt}
+                referrerPolicy="no-referrer"
+                data-testid={`${project.id}-gallery-img-${imgIdx}`}
+                className={`w-full object-contain ${
+                  item.wide ? 'max-h-[260px]' : 'max-h-[280px]'
+                }`}
+              />
+            </div>
+            <figcaption className="mt-2 truncate text-center font-mono text-[11px] text-[#a8967c]">
+              {item.caption}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    ) : null;
+
+  const renderBlock = (block: (typeof blocks)[number], index: number) => {
+    if (block.type === 'h2') {
+      return (
+        <h3
+          key={index}
+          className="font-display text-xl font-semibold tracking-wide text-[#d9b56d] sm:text-2xl"
+        >
+          {block.text}
+        </h3>
+      );
+    }
+
+    if (block.type === 'h3') {
+      return (
+        <h4
+          key={index}
+          className="pt-1 font-display text-lg font-semibold text-[#e9dec9]"
+        >
+          {block.text}
+        </h4>
+      );
+    }
+
+    if (block.type === 'hr') {
+      return (
+        <hr
+          key={index}
+          className="my-2 border-t border-[rgba(197,155,83,0.22)]"
+        />
+      );
+    }
+
+    if (block.type === 'list') {
+      return (
+        <ul
+          key={index}
+          className="list-disc space-y-2.5 pl-5 marker:text-[#c59b53]"
+        >
+          {block.items.map((itemTokens, itemIdx) => (
+            <li
+              key={itemIdx}
+              className="pl-1 font-body text-[15px] leading-relaxed text-[#e9dec9]/88"
+            >
+              <InlineTokens tokens={itemTokens} />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
+    return (
+      <p
+        key={index}
+        className="font-body text-[15.5px] leading-relaxed text-[#e9dec9]/92"
+      >
+        <InlineTokens tokens={block.tokens} />
+      </p>
+    );
+  };
+
+  let galleryInsertIndex = 0;
+  if (project.galleryAfterDescription && project.galleryImages?.length) {
+    const descIdx = blocks.findIndex(
+      (b) => b.type === 'h2' && /^description$/i.test(b.text.trim())
+    );
+    if (descIdx !== -1) {
+      const nextH2Offset = blocks
+        .slice(descIdx + 1)
+        .findIndex((b) => b.type === 'h2');
+      galleryInsertIndex =
+        nextH2Offset === -1 ? blocks.length : descIdx + 1 + nextH2Offset;
+    }
+  }
+
   return (
     <div
       data-testid={`${project.id}-folio-modal`}
@@ -113,85 +219,88 @@ export function MarkdownFolioView({ project, onClose }: MarkdownFolioViewProps) 
         data-testid={`${project.id}-scroll-body`}
         className="min-h-0 flex-1 space-y-4 overflow-y-auto py-5 pr-2"
       >
-        {blocks.map((block, index) => {
-          if (block.type === 'h2') {
-            return (
-              <h3
-                key={index}
-                className="font-display text-xl font-semibold tracking-wide text-[#d9b56d] sm:text-2xl"
-              >
-                {block.text}
-              </h3>
-            );
-          }
+        {!project.galleryAfterDescription && renderGallery()}
 
-          if (block.type === 'h3') {
-            return (
-              <h4
-                key={index}
-                className="pt-1 font-display text-lg font-semibold text-[#e9dec9]"
-              >
-                {block.text}
-              </h4>
-            );
-          }
+        {project.previewImageUrl && (
+          <div className="flex items-center justify-center rounded-sm border border-[rgba(197,155,83,0.24)] bg-[#120e0b] p-3">
+            <img
+              src={project.previewImageUrl}
+              alt={project.previewImageAlt ?? `${project.title} preview`}
+              referrerPolicy="no-referrer"
+              data-testid={`${project.id}-preview-image`}
+              className="max-h-[280px] w-full object-contain"
+            />
+          </div>
+        )}
 
-          if (block.type === 'hr') {
-            return (
-              <hr
-                key={index}
-                className="my-2 border-t border-[rgba(197,155,83,0.22)]"
-              />
-            );
-          }
-
-          if (block.type === 'list') {
-            return (
-              <ul
-                key={index}
-                className="list-disc space-y-2.5 pl-5 marker:text-[#c59b53]"
-              >
-                {block.items.map((itemTokens, itemIdx) => (
-                  <li
-                    key={itemIdx}
-                    className="pl-1 font-body text-[15px] leading-relaxed text-[#e9dec9]/88"
-                  >
-                    <InlineTokens tokens={itemTokens} />
-                  </li>
-                ))}
-              </ul>
-            );
-          }
-
-          return (
-            <p
-              key={index}
-              className="font-body text-[15.5px] leading-relaxed text-[#e9dec9]/92"
-            >
-              <InlineTokens tokens={block.tokens} />
-            </p>
-          );
-        })}
+        {project.galleryAfterDescription && project.galleryImages?.length ? (
+          <>
+            {blocks
+              .slice(0, galleryInsertIndex)
+              .map((block, index) => renderBlock(block, index))}
+            {renderGallery()}
+            {blocks
+              .slice(galleryInsertIndex)
+              .map((block, index) => renderBlock(block, galleryInsertIndex + index))}
+          </>
+        ) : (
+          blocks.map((block, index) => renderBlock(block, index))
+        )}
       </div>
 
       {/* Pinned Footer Action Bar */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[rgba(197,155,83,0.22)] pt-4">
-        {project.codeUrl ? (
-          <a
-            href={project.codeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="pong-see-code-link"
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-sm border border-[#c59b53] bg-[#c59b53] px-4 py-2 font-body text-sm font-semibold text-[#120e0b] transition-colors hover:bg-[#d8b168] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e9dec9]"
-          >
-            <span>See Code</span>
-            <span aria-hidden="true" className="font-mono text-xs">
-              ↗
-            </span>
-          </a>
-        ) : (
-          <span />
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {project.codeUrl && (
+            <a
+              href={project.codeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid={
+                project.id === 'pong-cabinet'
+                  ? 'pong-see-code-link'
+                  : `${project.id}-see-code-link`
+              }
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-sm border border-[#c59b53] bg-[#c59b53] px-4 py-2 font-body text-sm font-semibold text-[#120e0b] transition-colors hover:bg-[#d8b168] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e9dec9]"
+            >
+              <span>See Code</span>
+              <span aria-hidden="true" className="font-mono text-xs">
+                ↗
+              </span>
+            </a>
+          )}
+
+          {project.externalLinks?.map((link, linkIdx) =>
+            link.url ? (
+              <a
+                key={linkIdx}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid={`${project.id}-external-link-${linkIdx}`}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-sm border border-[#c59b53]/75 bg-[#c59b53]/15 px-3.5 py-2 font-body text-sm font-medium text-[#f3dfb6] transition-colors hover:border-[#c59b53] hover:bg-[#c59b53] hover:text-[#120e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e9dec9]"
+              >
+                <span>{link.label}</span>
+                <span aria-hidden="true" className="font-mono text-xs">
+                  ↗
+                </span>
+              </a>
+            ) : (
+              <span
+                key={linkIdx}
+                aria-disabled="true"
+                title="Drive link pending URL"
+                data-testid={`${project.id}-external-link-${linkIdx}`}
+                className="inline-flex min-h-[40px] cursor-not-allowed items-center gap-1.5 rounded-sm border border-[rgba(197,155,83,0.28)] bg-[#17120e] px-3.5 py-2 font-body text-sm text-[#a8967c]/75"
+              >
+                <span>{link.label}</span>
+                <span aria-hidden="true" className="font-mono text-xs">
+                  ↗
+                </span>
+              </span>
+            )
+          )}
+        </div>
 
         <button
           type="button"

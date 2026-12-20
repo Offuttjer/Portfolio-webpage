@@ -593,17 +593,6 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
           </div>
         )}
 
-        {project.id === 'immersive-theater-pixera' && (
-          <div className="mt-6 flex min-h-[150px] flex-col items-center justify-center rounded-sm border border-dashed border-[rgba(92,141,137,0.45)] bg-[#120e0b] p-5 text-center">
-            <p className="font-mono text-xs text-[#5c8d89]">
-              [VIDEO EMBED PLACEHOLDER: ASSET_MANIFEST.media.theaterVideoEmbedUrl]
-            </p>
-            <p className="mt-1.5 font-body text-sm text-[#a8967c]">
-              YouTube/Vimeo recording container + spatial cue &amp; Pixera systems diagram slot.
-            </p>
-          </div>
-        )}
-
         {/* Planned Phase 2+ Elements */}
         <div className="mt-6 border-t border-[rgba(197,155,83,0.2)] pt-5">
           <h3 className="font-display text-lg font-semibold text-[#e9dec9]">
