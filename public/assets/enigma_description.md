@@ -7,6 +7,6 @@ I built a two-wheel, Enigma-inspired rotor cipher in C++ for CSE 240, earning an
 C++ Developer (CSE 240 Coursework)
 
 ## Post-Mortem
-- ** Pragmatic triage over over-engineering:** I originally tried to isolate argument parsing in a `checkFlag` helper using pass-by-reference parameters, but ran into C-string/flag bugs and variable-shadowing headaches. Pulling the parsing back into `main()`—and adding explicit bounds and stream checks—got a reliable build across the finish line.
+- **Pragmatic triage over over-engineering:** I originally tried to isolate argument parsing in a `checkFlag` helper using pass-by-reference parameters, but ran into C-string/flag bugs and variable-shadowing headaches. Pulling the parsing back into `main()`—and adding explicit bounds and stream checks—got a reliable build across the finish line.
 - **What's missing:** It only handles a constrained alphabet rather than full alphanumeric text or Unicode. Adding a third rotor would be straightforward mechanical expansion, that would mirror the historical machine.
 - **If I rebuilt it for fun:** I'd port the core cipher to JavaScript for browser-native puzzles, and I'd love to explore expressing the rotor state transitions in a purely functional language like Scheme to see how immutable state changes the math.
