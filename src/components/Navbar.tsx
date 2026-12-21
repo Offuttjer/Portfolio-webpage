@@ -11,20 +11,22 @@ interface NavbarProps {
   currentRoute: RouteId;
   lastVisitedRoom: RoomRouteId;
   soundEnabled: boolean;
-  cluesFound: number;
+  inventoryCount: number;
+  inventoryTotal: number;
   onNavigate: (route: RouteId) => void;
   onToggleSound: () => void;
-  onOpenClueJournal: () => void;
+  onOpenInventory: () => void;
 }
 
 export function Navbar({
   currentRoute,
   lastVisitedRoom,
   soundEnabled,
-  cluesFound,
+  inventoryCount,
+  inventoryTotal,
   onNavigate,
   onToggleSound,
-  onOpenClueJournal,
+  onOpenInventory,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -98,28 +100,28 @@ export function Navbar({
 
         {/* Right — Utility Controls */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {/* Clue Counter Button (visible sm+ in top bar, also in mobile drawer) */}
+          {/* Compact Inventory Button (visible sm+ in top bar, also in mobile drawer) */}
           <button
             type="button"
-            onClick={onOpenClueJournal}
-            aria-label={`Clue Journal: ${cluesFound} of 3 clues discovered`}
-            className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-[rgba(197,155,83,0.3)] bg-[#1c1511] px-3 font-mono text-xs text-[#e9dec9] transition-colors duration-150 hover:border-[#c59b53] hover:text-[#c59b53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53] sm:inline-flex"
+            onClick={onOpenInventory}
+            data-testid="inventory-open-btn"
+            aria-label={`Inventory: ${inventoryCount} of ${inventoryTotal} items collected`}
+            className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-[rgba(197,155,83,0.34)] bg-[#1c1511] px-3 font-body text-xs font-medium text-[#e9dec9] transition-colors duration-150 hover:border-[#c59b53] hover:text-[#c59b53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53] sm:inline-flex"
           >
-            <span aria-hidden="true">🗝️</span>
-            <span className="tabular-nums">{cluesFound}/3</span>
+            <span>Inventory</span>
+            <span className="font-mono text-[11px] tabular-nums text-[#c59b53]">
+              ({inventoryCount})
+            </span>
           </button>
 
           {/* Sound Toggle Button (visible sm+ in top bar, also in mobile drawer) */}
           <button
             type="button"
             onClick={onToggleSound}
+            data-testid="sound-toggle-btn"
             aria-pressed={soundEnabled}
-            aria-label={
-              soundEnabled
-                ? 'Mute manor ambience placeholder'
-                : 'Enable manor ambience placeholder'
-            }
-            title={soundEnabled ? 'Sound On (Phase 1 Placeholder)' : 'Sound Muted (Phase 1 Placeholder)'}
+            aria-label={soundEnabled ? 'Mute manor sound effects' : 'Unmute manor sound effects'}
+            title={soundEnabled ? 'Sound On — Click to Mute' : 'Sound Muted — Click to Unmute'}
             className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-sm border text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53] sm:inline-flex ${
               soundEnabled
                 ? 'border-[#c59b53]/60 bg-[#c59b53]/15 text-[#e9dec9]'
@@ -208,17 +210,21 @@ export function Navbar({
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
-                onOpenClueJournal();
+                onOpenInventory();
               }}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-sm border border-[rgba(197,155,83,0.3)] bg-[#1c1511] px-3 font-mono text-xs text-[#e9dec9]"
+              aria-label={`Inventory: ${inventoryCount} of ${inventoryTotal} items collected`}
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border border-[rgba(197,155,83,0.3)] bg-[#1c1511] px-3 font-body text-xs font-medium text-[#e9dec9]"
             >
-              <span aria-hidden="true">🗝️</span>
-              <span>Clues {cluesFound}/3</span>
+              <span>Inventory</span>
+              <span className="font-mono text-[11px] tabular-nums text-[#c59b53]">
+                ({inventoryCount})
+              </span>
             </button>
             <button
               type="button"
               onClick={onToggleSound}
               aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Mute manor sound effects' : 'Unmute manor sound effects'}
               className="flex min-h-[44px] items-center justify-center gap-2 rounded-sm border border-[rgba(197,155,83,0.3)] bg-[#1c1511] px-3 font-mono text-xs text-[#e9dec9]"
             >
               <span aria-hidden="true">{soundEnabled ? '🔊' : '🔇'}</span>

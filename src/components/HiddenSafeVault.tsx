@@ -20,6 +20,7 @@ import {
   type SafeDialIndex,
   type SafeDials,
 } from '../utils/safeLock';
+import { soundEngine } from '../audio/soundEngine';
 
 interface HiddenSafeVaultProps {
   onClose: () => void;
@@ -63,6 +64,7 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
       clearUnlockTimer();
       if (isSafeCombinationCorrect(nextDials, SAFE_COMBINATION)) {
         setVaultState('unlocking');
+        soundEngine.playSafeUnlock();
         const reducedMotion =
           typeof window !== 'undefined' &&
           window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,6 +84,7 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
   const rotateDialBy = useCallback(
     (dialIndex: SafeDialIndex, delta: number) => {
       if (vaultState === 'unlocked' || delta === 0) return;
+      soundEngine.playSafeDialTick();
       const nextDials = stepDial(dials, dialIndex, delta);
       setDials(nextDials);
       setAngles((prev) => {
@@ -99,6 +102,7 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
       if (vaultState === 'unlocked') return;
       const delta = shortestDialDelta(dials[dialIndex], targetDigit);
       if (delta === 0) return;
+      soundEngine.playSafeDialTick();
       const nextDials = setDialDigit(dials, dialIndex, targetDigit);
       setDials(nextDials);
       setAngles((prev) => {

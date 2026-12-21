@@ -88,6 +88,32 @@ link to webpage: https://questweight-studios.mailerpage.io/dungeon-dice-rolls`;
 export const XR_SPATIAL_PROTOTYPES_FALLBACK = `## Status
 VR development under *XR & Spatial Prototypes* hasn't started yet—this slot is open for future headset and spatial interaction experiments, and I'm looking forward to building in that space.`;
 
+export const ENIGMA_DESCRIPTION_FALLBACK = `# Rotor Machine (CSE 240)
+
+## Description
+I built a two-wheel, Enigma-inspired rotor cipher in C++ for CSE 240, earning an A while working within a starter architecture dictated by the assignment. The CLI parses flags (\`-i\`, \`-e\`, \`-d\`, \`-r\`) to load configuration data, open input/output streams, set rotor starting positions, and run encode or decode passes. In WonderGrok Manor's point-and-click framing, I see it as a great fit for a hidden coded message that players decode using the rotor rules—even though it shipped as a standalone command-line tool.
+
+## Role
+C++ Developer (CSE 240 Coursework)
+
+## Post-Mortem
+- **Pragmatic triage over over-engineering:** I originally tried to isolate argument parsing in a \`checkFlag\` helper using pass-by-reference parameters, but ran into C-string/flag bugs and variable-shadowing headaches. Pulling the parsing back into \`main()\`—and adding explicit bounds and stream checks—got a reliable build across the finish line.
+- **What's missing:** It only handles a constrained alphabet rather than full alphanumeric text or Unicode. Adding a third rotor would be straightforward mechanical expansion, that would mirror the historical machine.
+- **If I rebuilt it for fun:** I'd port the core cipher to JavaScript for browser-native puzzles, and I'd love to explore expressing the rotor state transitions in a purely functional language like Scheme to see how immutable state changes the math.`;
+
+export const THE_MADE_MAID_FALLBACK = `# The Made Maid
+
+## Description
+I managed *The Made Maid* inside a prison setting where everything—scripts, cues, and arrangements—had to be handwritten. Working with brand-new actors and singers, we blended absurd comedy with ensemble vocal pieces, including a Queen compilation, an original arrangement of Panic! At the Disco's *High Hopes*, and *The Lion Sleeps Tonight*, turning tight constraints into onstage bits.
+
+## Role
+Stage Manager and Creative Contributor (Handwritten Production)
+
+## Post-Mortem
+- **First-time performers & pacing:** Adrenaline made new actors rush lines and skip audience beats, so the director's planning note to pause for laughs became a survival rule.
+- **Vocal ambition vs. staging:** The Queen compilation was brutal and could have used simplification, though freezing while the director silently "rocked out" to an unheard guitar solo landed as a highlight. Walking and singing *The Lion Sleeps Tonight* dipped our vocal quality, yet stayed good enough for the room.
+- **Scavenged props & constraint workflow:** Getting every prop gathered by dress rehearsal took serious legwork when materials were whatever we could find—including a mop with barrettes playing the princess. Next time, I'd love to learn modern theater tech and keep a cleaner backup of cues, while still respecting the resourcefulness those limits forced.`;
+
 const INLINE_TOKEN_RE = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
 
 export function parseInlineMarkdown(text: string): MarkdownInlineToken[] {

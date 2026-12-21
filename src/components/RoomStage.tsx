@@ -8,6 +8,7 @@ interface RoomStageProps {
   isModalOpen?: boolean;
   onSelectHotspot: (hotspot: ProjectPlaceholderSlot) => void;
   onNavigateRoom: (roomId: RoomRouteId) => void;
+  onSecretPassageFound?: (passageKey: string) => void;
 }
 
 export function RoomStage({
@@ -15,6 +16,7 @@ export function RoomStage({
   isModalOpen = false,
   onSelectHotspot,
   onNavigateRoom,
+  onSecretPassageFound,
 }: RoomStageProps) {
   const manifestRoom = ASSET_MANIFEST.rooms[room.id];
 
@@ -27,6 +29,7 @@ export function RoomStage({
         isModalOpen={isModalOpen}
         onSelectHotspot={onSelectHotspot}
         onNavigateRoom={onNavigateRoom}
+        onSecretPassageFound={onSecretPassageFound}
       />
     );
   }

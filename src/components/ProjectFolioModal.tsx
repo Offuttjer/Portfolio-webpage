@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
 import { ASSET_MANIFEST } from '../config/assetManifest';
 import type { ProjectPlaceholderSlot } from '../data/manorData';
+import type { LightboxImageItem } from '../utils/lightbox';
 import { isValidPlainTextAsset } from '../utils/safeLock';
+import { EnigmaRotorMachine } from './EnigmaRotorMachine';
 import { HiddenSafeVault } from './HiddenSafeVault';
+import { ImageLightbox } from './ImageLightbox';
 import { MarkdownFolioView } from './MarkdownFolioView';
 import { PortraitFrame } from './PortraitFrame';
 
 interface ProjectFolioModalProps {
   project: ProjectPlaceholderSlot | null;
   onClose: () => void;
+  hasCollectedLibraryClue?: boolean;
 }
 
 function EngravedPlaqueView({
@@ -441,17 +445,30 @@ function BioResumeFolioView({
   );
 }
 
-export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) {
+export function ProjectFolioModal({
+  project,
+  onClose,
+  hasCollectedLibraryClue = false,
+}: ProjectFolioModalProps) {
+  const [lightbox, setLightbox] = useState<{
+    items: readonly LightboxImageItem[];
+    initialIndex: number;
+  } | null>(null);
+
+  useEffect(() => {
+    setLightbox(null);
+  }, [project?.id]);
+
   useEffect(() => {
     if (!project) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && lightbox === null) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [project, onClose]);
+  }, [project, lightbox, onClose]);
 
   if (!project) return null;
 
@@ -502,7 +519,18 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
         ) : isBioFolio ? (
           <BioResumeFolioView project={project} onClose={onClose} />
         ) : isMarkdownFolio ? (
-          <MarkdownFolioView project={project} onClose={onClose} />
+          <MarkdownFolioView
+            project={project}
+            onClose={onClose}
+            onOpenLightbox={(items, initialIndex) =>
+              setLightbox({ items, initialIndex })
+            }
+            topSlot={
+              project.id === 'enigma-simulator' ? (
+                <EnigmaRotorMachine hasCollectedClue={hasCollectedLibraryClue} />
+              ) : undefined
+            }
+          />
         ) : (
           <>
             {/* Header */}
@@ -574,12 +602,30 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
         {project.id === 'hand-bound-cookbook' && (
           <div className="mt-6 flex min-h-[140px] flex-col items-center justify-center rounded-sm border border-dashed border-[rgba(197,155,83,0.4)] bg-[#120e0b] p-5 text-center">
             {ASSET_MANIFEST.media.cookbookPhoto ? (
-              <img
-                src={ASSET_MANIFEST.media.cookbookPhoto}
-                alt="Hand-bound prison cookbook photography"
-                referrerPolicy="no-referrer"
-                className="max-h-56 w-auto rounded-sm object-cover"
-              />
+              <button
+                type="button"
+                onClick={() =>
+                  setLightbox({
+                    items: [
+                      {
+                        src: ASSET_MANIFEST.media.cookbookPhoto!,
+                        alt: 'Hand-bound prison cookbook photography',
+                        caption: project.title,
+                      },
+                    ],
+                    initialIndex: 0,
+                  })
+                }
+                aria-label="Zoom hand-bound prison cookbook photo"
+                className="cursor-zoom-in rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+              >
+                <img
+                  src={ASSET_MANIFEST.media.cookbookPhoto}
+                  alt="Hand-bound prison cookbook photography"
+                  referrerPolicy="no-referrer"
+                  className="max-h-56 w-auto rounded-sm object-cover"
+                />
+              </button>
             ) : (
               <>
                 <p className="font-mono text-xs text-[#c59b53]">
@@ -628,6 +674,15 @@ export function ProjectFolioModal({ project, onClose }: ProjectFolioModalProps) 
           </>
         )}
       </div>
+
+      {lightbox && (
+        <ImageLightbox
+          items={lightbox.items}
+          initialIndex={lightbox.initialIndex}
+          projectTitle={project.title}
+          onClose={() => setLightbox(null)}
+        />
+      )}
     </div>
   );
 }

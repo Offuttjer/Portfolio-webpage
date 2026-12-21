@@ -4,7 +4,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ClueJournalModal } from './components/ClueJournalModal';
+import { readStoredSoundPreference, soundEngine } from './audio/soundEngine';
+import { InventoryModal } from './components/InventoryModal';
 import { Navbar } from './components/Navbar';
 import { ProjectFolioModal } from './components/ProjectFolioModal';
 import { RoomStage } from './components/RoomStage';
@@ -15,6 +16,15 @@ import {
   type ProjectPlaceholderSlot,
 } from './data/manorData';
 import { CROSSFADE_HALF_MS } from './utils/diorama';
+import {
+  collectInventoryItem,
+  countCollectedInventoryItems,
+  INVENTORY_ITEMS,
+  readInventoryState,
+  recordSecretPassageDiscovery,
+  writeInventoryState,
+  type InventoryState,
+} from './utils/inventory';
 import {
   formatHashRoute,
   isRoomRoute,
@@ -38,9 +48,59 @@ export default function App() {
   const [activeProject, setActiveProject] = useState<ProjectPlaceholderSlot | null>(
     () => (initial.projectId ? findProjectById(initial.projectId) : null)
   );
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  const [cluesFound] = useState(0);
-  const [clueJournalOpen, setClueJournalOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => readStoredSoundPreference());
+  const [inventory, setInventory] = useState<InventoryState>(() => readInventoryState());
+  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const inventoryCount = countCollectedInventoryItems(inventory);
+  const inventoryTotal = INVENTORY_ITEMS.length;
+  const prevModalOpenRef = useRef(false);
+
+  useEffect(() => {
+    soundEngine.setEnabled(soundEnabled, false);
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    const onFirstGesture = () => {
+      soundEngine.unlock();
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
+    window.addEventListener('keydown', onFirstGesture, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('keydown', onFirstGesture);
+    };
+  }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      soundEngine.setEnabled(next, next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (activeProject?.id !== 'library-pillar-clue-scrap' || inventory.hasClue) {
+      return;
+    }
+    soundEngine.playDiscoveryChime();
+    setInventory((prev) => {
+      const next = collectInventoryItem(prev, 'clue');
+      writeInventoryState(next);
+      return next;
+    });
+  }, [activeProject, inventory.hasClue]);
+
+  const handleSecretPassageFound = useCallback((passageKey: string) => {
+    setInventory((prev) => {
+      const next = recordSecretPassageDiscovery(prev, passageKey);
+      if (next !== prev) {
+        writeInventoryState(next);
+        soundEngine.playDiscoveryChime();
+      }
+      return next;
+    });
+  }, []);
 
   const displayedRouteRef = useRef<RouteId>(initial.route);
   const pendingRouteRef = useRef<RouteId | null>(null);
@@ -78,6 +138,7 @@ export default function App() {
       }
 
       clearTransitionTimers();
+      soundEngine.playRoomTransition();
 
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reducedMotion) {
@@ -152,7 +213,18 @@ export default function App() {
     [navigateTo]
   );
 
-  const isAnyModalOpen = activeProject !== null || clueJournalOpen;
+  const isAnyModalOpen = activeProject !== null || inventoryOpen;
+
+  useEffect(() => {
+    if (isAnyModalOpen !== prevModalOpenRef.current) {
+      prevModalOpenRef.current = isAnyModalOpen;
+      if (isAnyModalOpen) {
+        soundEngine.playModalOpen();
+      } else {
+        soundEngine.playModalClose();
+      }
+    }
+  }, [isAnyModalOpen]);
 
   return (
     <div className="min-h-screen bg-[#120e0b] text-[#e9dec9]">
@@ -160,10 +232,11 @@ export default function App() {
         currentRoute={currentRoute}
         lastVisitedRoom={lastVisitedRoom}
         soundEnabled={soundEnabled}
-        cluesFound={cluesFound}
+        inventoryCount={inventoryCount}
+        inventoryTotal={inventoryTotal}
         onNavigate={(route) => navigateTo(route)}
-        onToggleSound={() => setSoundEnabled((prev) => !prev)}
-        onOpenClueJournal={() => setClueJournalOpen(true)}
+        onToggleSound={handleToggleSound}
+        onOpenInventory={() => setInventoryOpen(true)}
       />
 
       <div className="relative">
@@ -180,6 +253,7 @@ export default function App() {
             isModalOpen={isAnyModalOpen}
             onSelectHotspot={handleSelectHotspot}
             onNavigateRoom={(roomId) => navigateTo(roomId)}
+            onSecretPassageFound={handleSecretPassageFound}
           />
         )}
 
@@ -197,13 +271,14 @@ export default function App() {
       <ProjectFolioModal
         project={activeProject}
         onClose={handleCloseProject}
+        hasCollectedLibraryClue={inventory.hasClue}
       />
 
-      <ClueJournalModal
-        open={clueJournalOpen}
-        cluesFound={cluesFound}
-        onClose={() => setClueJournalOpen(false)}
-        onGoToSafeStub={() => navigateTo('foyer', 'hidden-safe-stub')}
+      <InventoryModal
+        open={inventoryOpen}
+        inventory={inventory}
+        onClose={() => setInventoryOpen(false)}
+        onNavigateToItem={(route, projectId) => navigateTo(route, projectId)}
       />
     </div>
   );

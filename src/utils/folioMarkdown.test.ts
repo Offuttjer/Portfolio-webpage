@@ -4,12 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   DRAGONS_DICE_ROLLS_FALLBACK,
+  ENIGMA_DESCRIPTION_FALLBACK,
   FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
   parseFolioMarkdown,
   parseInlineMarkdown,
   PONG_DESCRIPTION_FALLBACK,
   RANDOM_LAND_GENERATOR_FALLBACK,
   SNARKY_POETRY_GENERATOR_FALLBACK,
+  THE_MADE_MAID_FALLBACK,
 } from './folioMarkdown';
 
 test('parseInlineMarkdown parses bold, italic, code spans, and plain text accurately', () => {
@@ -106,4 +108,32 @@ test('DRAGONS_DICE_ROLLS_FALLBACK stays in sync with public/assets/DDR_descripti
   assert.ok(diskContent.includes('applause token'));
   assert.ok(diskContent.includes('three different games jammed into one box'));
   assert.ok(diskContent.includes('separate ways on direction'));
+});
+
+test('ENIGMA_DESCRIPTION_FALLBACK stays in sync with public/assets/enigma_description.md', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/enigma_description.md');
+  const diskContent = fs.readFileSync(filePath, 'utf8').trim();
+  assert.equal(ENIGMA_DESCRIPTION_FALLBACK.trim(), diskContent);
+  const blocks = parseFolioMarkdown(diskContent);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  assert.deepEqual(h2s, ['Description', 'Role', 'Post-Mortem']);
+  assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => t.value.startsWith('# '))));
+  assert.ok(diskContent.includes('CSE 240'));
+  assert.ok(diskContent.includes('checkFlag'));
+  assert.ok(diskContent.includes('Scheme'));
+});
+
+test('THE_MADE_MAID_FALLBACK stays in sync with public/assets/Made_Maid_desc.md', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/Made_Maid_desc.md');
+  const diskContent = fs.readFileSync(filePath, 'utf8').trim();
+  assert.equal(THE_MADE_MAID_FALLBACK.trim(), diskContent);
+  const blocks = parseFolioMarkdown(diskContent);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  assert.deepEqual(h2s, ['Description', 'Role', 'Post-Mortem']);
+  assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => t.value.startsWith('# '))));
+  const listBlock = blocks.find((b) => b.type === 'list');
+  assert.ok(listBlock && listBlock.type === 'list' && listBlock.items.length === 3);
+  assert.ok(listBlock.items.every((item) => item[0]?.type === 'bold'));
+  assert.ok(diskContent.includes('High Hopes'));
+  assert.ok(diskContent.includes('mop with barrettes'));
 });

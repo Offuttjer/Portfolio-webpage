@@ -244,6 +244,22 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
       url: 'https://drive.google.com/file/d/1zQ842EqumcY7rAhkhpd6YagUahEbfTY2/view',
     },
   ]);
+  const stageManager = theater.hotspots.find((h) => h.id === 'stage-managers-prompt-book');
+  assert.ok(stageManager);
+  assert.equal(stageManager.title, 'The Made Maid');
+  assert.equal(stageManager.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(stageManager.subtitle, '');
+  assert.equal(stageManager.markdownAssetUrl, './assets/Made_Maid_desc.md');
+  assert.equal(Boolean(stageManager.galleryAfterDescription), false);
+  assert.equal(stageManager.galleryColumns, 3);
+  assert.deepEqual(
+    stageManager.galleryImages?.map((img) => ({ src: img.src, caption: img.caption })),
+    [
+      { src: './assets/Made%20Maid%20Cover.jpg', caption: 'Cover & prop sheet' },
+      { src: './assets/Made%20Maid%20pg1.jpg', caption: 'Annotated script & blocking' },
+      { src: './assets/Made%20Maid%20Music.jpg', caption: 'Vocal & arrangement packet' },
+    ]
+  );
   const boardGame = theater.hotspots.find((h) => h.id === 'board-game-ttrpg-design');
   assert.ok(boardGame);
   assert.equal(boardGame.title, 'Dragons & Dice Rolls');
@@ -318,6 +334,10 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   const enigma = arcade.hotspots.find((h) => h.id === 'enigma-simulator');
   const poetry = arcade.hotspots.find((h) => h.id === 'snarky-poetry-generator');
   assert.ok(enigma?.hitbox && poetry?.hitbox);
+  assert.equal(enigma.title, 'Rotor Machine (CSE 240)');
+  assert.equal(enigma.placeholderTag, 'WING II · ARCANE ARCADE');
+  assert.equal(enigma.subtitle, '');
+  assert.equal(enigma.markdownAssetUrl, './assets/enigma_description.md');
   assert.ok(enigma.hitbox.top + enigma.hitbox.height <= poetry.hitbox.top);
   assert.equal(poetry.title, 'Sophisticated Snarky Poetry Generator');
   assert.equal(poetry.placeholderTag, 'WING II · ARCANE ARCADE');

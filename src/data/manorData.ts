@@ -1,10 +1,12 @@
 import type { RoomRouteId } from '../utils/router';
 import {
   DRAGONS_DICE_ROLLS_FALLBACK,
+  ENIGMA_DESCRIPTION_FALLBACK,
   FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
   PONG_DESCRIPTION_FALLBACK,
   RANDOM_LAND_GENERATOR_FALLBACK,
   SNARKY_POETRY_GENERATOR_FALLBACK,
+  THE_MADE_MAID_FALLBACK,
   XR_SPATIAL_PROTOTYPES_FALLBACK,
 } from '../utils/folioMarkdown';
 import { LIBRARY_CLUE_CODED_TEXT } from '../utils/safeLock';
@@ -391,18 +393,16 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'enigma-simulator',
         room: 'arcade',
         hotspotLabel: 'Cipher Desk',
-        placeholderTag: '[PROJECT PLACEHOLDER: Enigma Machine Simulator]',
-        title: 'Enigma Machine Simulator',
-        subtitle: 'Cipher Desk · State-Machine Simulation',
+        placeholderTag: 'WING II · ARCANE ARCADE',
+        title: 'Rotor Machine (CSE 240)',
+        subtitle: '',
         speedrunCategory: 'games-cs',
         summary:
-          'Interactive cipher terminal slot paired with a rotor state-machine breakdown and GitHub repository link.',
-        expectedAssets: ['Interactive cipher terminal slot', 'State-machine breakdown', 'GitHub link'],
-        plannedElements: [
-          'Interactive Enigma terminal embed container placeholder',
-          'Rotor stepping & plugboard state-machine breakdown slot',
-          'GitHub repository link placeholder',
-        ],
+          'Two-wheel, Enigma-inspired rotor cipher built in C++ for CSE 240—paired with an interactive browser rotor machine.',
+        expectedAssets: [],
+        plannedElements: [],
+        markdownAssetUrl: './assets/enigma_description.md',
+        markdownFallback: ENIGMA_DESCRIPTION_FALLBACK,
         position: { x: 82, y: 54 },
         hitbox: {
           left: 79,
@@ -585,17 +585,33 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'stage-managers-prompt-book',
         room: 'theater',
         hotspotLabel: "Stage Manager's Podium",
-        placeholderTag: "[PROJECT PLACEHOLDER: Stage Manager's Prompt Book]",
-        title: "Stage Manager's Prompt Book",
-        subtitle: "Stage Manager's Podium · Script & Production Notes",
+        placeholderTag: 'WING III · BLACK BOX THEATER',
+        title: 'The Made Maid',
+        subtitle: '',
         speedrunCategory: 'xr-theater',
         summary:
-          'Folio placeholder for the annotated script, blocking cues, and production notes from the play Jeremy acted in and stage-managed (in prison).',
-        expectedAssets: ['Annotated script excerpts', 'Blocking & lighting cue notes'],
-        plannedElements: [
-          'Script & cue-calling folio reader placeholder',
-          'Dual acting + stage management production notes slot',
-          'Context essay on collaborative theatrical craft under constraint',
+          'Handwritten stage-managed prison production blending absurd comedy with ensemble vocal pieces.',
+        expectedAssets: [],
+        plannedElements: [],
+        markdownAssetUrl: './assets/Made_Maid_desc.md',
+        markdownFallback: THE_MADE_MAID_FALLBACK,
+        galleryColumns: 3,
+        galleryImages: [
+          {
+            src: './assets/Made%20Maid%20Cover.jpg',
+            alt: 'Handwritten cover and prop sheet for The Made Maid',
+            caption: 'Cover & prop sheet',
+          },
+          {
+            src: './assets/Made%20Maid%20pg1.jpg',
+            alt: 'Annotated first script page with blocking notes for The Made Maid',
+            caption: 'Annotated script & blocking',
+          },
+          {
+            src: './assets/Made%20Maid%20Music.jpg',
+            alt: 'Handwritten vocal and arrangement packet for The Made Maid',
+            caption: 'Vocal & arrangement packet',
+          },
         ],
         position: { x: 27, y: 84 },
         hitbox: {

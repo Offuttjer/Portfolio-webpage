@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { ProjectPlaceholderSlot } from '../data/manorData';
 import {
   parseFolioMarkdown,
   type MarkdownInlineToken,
 } from '../utils/folioMarkdown';
+import type { LightboxImageItem } from '../utils/lightbox';
 import { isValidPlainTextAsset } from '../utils/safeLock';
 
 interface MarkdownFolioViewProps {
   project: ProjectPlaceholderSlot;
   onClose: () => void;
+  topSlot?: ReactNode;
+  onOpenLightbox?: (items: readonly LightboxImageItem[], initialIndex: number) => void;
 }
 
 function InlineTokens({ tokens }: { tokens: MarkdownInlineToken[] }) {
@@ -45,7 +48,136 @@ function InlineTokens({ tokens }: { tokens: MarkdownInlineToken[] }) {
   );
 }
 
-export function MarkdownFolioView({ project, onClose }: MarkdownFolioViewProps) {
+function GalleryImageFrame({
+  src,
+  alt,
+  caption,
+  wide,
+  isThreeCol,
+  testId,
+  onOpen,
+}: {
+  src: string;
+  alt: string;
+  caption?: string;
+  wide?: boolean;
+  isThreeCol: boolean;
+  testId: string;
+  onOpen?: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  return (
+    <figure
+      className={`group flex flex-col overflow-hidden rounded-sm border border-[rgba(197,155,83,0.24)] bg-[#120e0b] transition-colors ${
+        !failed && onOpen ? 'hover:border-[#c59b53]/65' : ''
+      } ${isThreeCol ? 'p-2' : 'p-2.5'} ${
+        wide ? (isThreeCol ? 'sm:col-span-3' : 'sm:col-span-2') : ''
+      }`}
+    >
+      <div className="flex flex-1 items-center justify-center">
+        {failed ? (
+          <div
+            role="img"
+            aria-label={alt}
+            data-testid={`${testId}-fallback`}
+            className={`flex w-full flex-col items-center justify-center gap-2 rounded-xs border border-[rgba(197,155,83,0.18)] bg-gradient-to-b from-[#1e1712] to-[#120e0b] px-3 py-8 text-center ${
+              wide ? 'min-h-[160px]' : 'min-h-[180px]'
+            }`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-6 w-6 text-[#c59b53]/70"
+            >
+              <path
+                d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5Z"
+                stroke="currentColor"
+                strokeWidth="1.4"
+              />
+              <path
+                d="M14 3.5v4h4M9.5 12h5M9.5 15.5h4"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="font-mono text-[10.5px] leading-snug text-[#a8967c]">
+              Image unavailable
+            </span>
+          </div>
+        ) : onOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`Zoom image: ${caption ?? alt}`}
+            data-testid={`${testId}-zoom-btn`}
+            className="relative flex w-full cursor-zoom-in items-center justify-center rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+          >
+            <img
+              src={src}
+              alt={alt}
+              referrerPolicy="no-referrer"
+              data-testid={testId}
+              onError={() => setFailed(true)}
+              className={`w-full object-contain ${
+                wide ? 'max-h-[260px]' : 'max-h-[280px]'
+              }`}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-xs border border-[rgba(197,155,83,0.45)] bg-[#120e0b]/85 text-[#f3d188] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+            >
+              <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
+                <circle cx="7" cy="7" r="4.2" stroke="currentColor" strokeWidth="1.4" />
+                <path
+                  d="M10.2 10.2 13.5 13.5M7 5.2v3.6M5.2 7h3.6"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+          </button>
+        ) : (
+          <img
+            src={src}
+            alt={alt}
+            referrerPolicy="no-referrer"
+            data-testid={testId}
+            onError={() => setFailed(true)}
+            className={`w-full object-contain ${
+              wide ? 'max-h-[260px]' : 'max-h-[280px]'
+            }`}
+          />
+        )}
+      </div>
+      {caption && (
+        <figcaption
+          className={`mt-2 text-center font-mono text-[#a8967c] ${
+            isThreeCol
+              ? 'whitespace-nowrap text-[10px] tracking-[-0.02em]'
+              : 'truncate text-[11px]'
+          }`}
+        >
+          {caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+export function MarkdownFolioView({
+  project,
+  onClose,
+  topSlot,
+  onOpenLightbox,
+}: MarkdownFolioViewProps) {
   const [markdown, setMarkdown] = useState<string>(project.markdownFallback ?? '');
 
   useEffect(() => {
@@ -74,6 +206,10 @@ export function MarkdownFolioView({ project, onClose }: MarkdownFolioViewProps) 
 
   const blocks = parseFolioMarkdown(markdown);
 
+  const galleryLightboxItems: LightboxImageItem[] = (project.galleryImages ?? []).map(
+    (img) => ({ src: img.src, alt: img.alt, caption: img.caption })
+  );
+
   const renderGallery = () =>
     project.galleryImages && project.galleryImages.length > 0 ? (
       <div
@@ -83,41 +219,20 @@ export function MarkdownFolioView({ project, onClose }: MarkdownFolioViewProps) 
         }`}
       >
         {project.galleryImages.map((item, imgIdx) => (
-          <figure
+          <GalleryImageFrame
             key={imgIdx}
-            className={`flex flex-col overflow-hidden rounded-sm border border-[rgba(197,155,83,0.24)] bg-[#120e0b] ${
-              project.galleryColumns === 3 ? 'p-2' : 'p-2.5'
-            } ${
-              item.wide
-                ? project.galleryColumns === 3
-                  ? 'sm:col-span-3'
-                  : 'sm:col-span-2'
-                : ''
-            }`}
-          >
-            <div className="flex flex-1 items-center justify-center">
-              <img
-                src={item.src}
-                alt={item.alt}
-                referrerPolicy="no-referrer"
-                data-testid={`${project.id}-gallery-img-${imgIdx}`}
-                className={`w-full object-contain ${
-                  item.wide ? 'max-h-[260px]' : 'max-h-[280px]'
-                }`}
-              />
-            </div>
-            {item.caption && (
-              <figcaption
-                className={`mt-2 text-center font-mono text-[#a8967c] ${
-                  project.galleryColumns === 3
-                    ? 'whitespace-nowrap text-[10px] tracking-[-0.02em]'
-                    : 'truncate text-[11px]'
-                }`}
-              >
-                {item.caption}
-              </figcaption>
-            )}
-          </figure>
+            src={item.src}
+            alt={item.alt}
+            caption={item.caption}
+            wide={item.wide}
+            isThreeCol={project.galleryColumns === 3}
+            testId={`${project.id}-gallery-img-${imgIdx}`}
+            onOpen={
+              onOpenLightbox
+                ? () => onOpenLightbox(galleryLightboxItems, imgIdx)
+                : undefined
+            }
+          />
         ))}
       </div>
     ) : null;
@@ -235,17 +350,62 @@ export function MarkdownFolioView({ project, onClose }: MarkdownFolioViewProps) 
         data-testid={`${project.id}-scroll-body`}
         className="min-h-0 flex-1 space-y-4 overflow-y-auto py-5 pr-2"
       >
+        {topSlot}
+
         {!project.galleryAfterDescription && renderGallery()}
 
         {project.previewImageUrl && (
-          <div className="flex items-center justify-center rounded-sm border border-[rgba(197,155,83,0.24)] bg-[#120e0b] p-3">
-            <img
-              src={project.previewImageUrl}
-              alt={project.previewImageAlt ?? `${project.title} preview`}
-              referrerPolicy="no-referrer"
-              data-testid={`${project.id}-preview-image`}
-              className="max-h-[280px] w-full object-contain"
-            />
+          <div className="group flex items-center justify-center rounded-sm border border-[rgba(197,155,83,0.24)] bg-[#120e0b] p-3 transition-colors hover:border-[#c59b53]/65">
+            {onOpenLightbox ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenLightbox(
+                    [
+                      {
+                        src: project.previewImageUrl!,
+                        alt: project.previewImageAlt ?? `${project.title} preview`,
+                        caption: project.title,
+                      },
+                    ],
+                    0
+                  )
+                }
+                aria-label={`Zoom image: ${project.previewImageAlt ?? `${project.title} preview`}`}
+                data-testid={`${project.id}-preview-image-zoom-btn`}
+                className="relative flex w-full cursor-zoom-in items-center justify-center rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
+              >
+                <img
+                  src={project.previewImageUrl}
+                  alt={project.previewImageAlt ?? `${project.title} preview`}
+                  referrerPolicy="no-referrer"
+                  data-testid={`${project.id}-preview-image`}
+                  className="max-h-[280px] w-full object-contain"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-xs border border-[rgba(197,155,83,0.45)] bg-[#120e0b]/85 text-[#f3d188] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
+                    <circle cx="7" cy="7" r="4.2" stroke="currentColor" strokeWidth="1.4" />
+                    <path
+                      d="M10.2 10.2 13.5 13.5M7 5.2v3.6M5.2 7h3.6"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+              </button>
+            ) : (
+              <img
+                src={project.previewImageUrl}
+                alt={project.previewImageAlt ?? `${project.title} preview`}
+                referrerPolicy="no-referrer"
+                data-testid={`${project.id}-preview-image`}
+                className="max-h-[280px] w-full object-contain"
+              />
+            )}
           </div>
         )}
 

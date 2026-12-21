@@ -8,6 +8,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react';
+import { soundEngine } from '../audio/soundEngine';
 import type { DoorwayLink, ProjectPlaceholderSlot, RoomConfig } from '../data/manorData';
 import {
   advanceCircleTrace,
@@ -42,6 +43,7 @@ interface DioramaStageProps {
   isModalOpen?: boolean;
   onSelectHotspot: (hotspot: ProjectPlaceholderSlot) => void;
   onNavigateRoom: (roomId: RoomRouteId) => void;
+  onSecretPassageFound?: (passageKey: string) => void;
 }
 
 interface HoveredLabelState {
@@ -67,6 +69,7 @@ export function DioramaStage({
   isModalOpen = false,
   onSelectHotspot,
   onNavigateRoom,
+  onSecretPassageFound,
 }: DioramaStageProps) {
   const stageRef = useRef<HTMLElement | null>(null);
   const planeRef = useRef<HTMLDivElement | null>(null);
@@ -286,6 +289,9 @@ export function DioramaStage({
     hotspot: ProjectPlaceholderSlot,
     event: MouseEvent<HTMLButtonElement>
   ) => {
+    if (hoveredId !== hotspot.id) {
+      soundEngine.playHoverTick();
+    }
     setHoveredId(hotspot.id);
     updateCursorPosition(event.clientX, event.clientY, {
       text: `Inspect: ${hotspot.hotspotLabel}`,
@@ -298,7 +304,11 @@ export function DioramaStage({
     doorway: DoorwayLink,
     event: MouseEvent<HTMLElement>
   ) => {
-    setHoveredId(`door-${doorway.target}`);
+    const doorId = `door-${doorway.target}`;
+    if (!doorway.hideTooltip && hoveredId !== doorId) {
+      soundEngine.playHoverTick();
+    }
+    setHoveredId(doorId);
     if (doorway.hideTooltip) {
       updateCursorPosition(event.clientX, event.clientY);
       setFloatingLabel(null);
@@ -319,6 +329,7 @@ export function DioramaStage({
   const triggerSecretDoorway = useCallback(
     (doorway: DoorwayLink) => {
       const passageKey = getSecretPassageKey(room.id, doorway.target);
+      onSecretPassageFound?.(passageKey);
       if (
         shouldShowSecretPassagePrompt(
           seenSecretPromptsRef.current,
@@ -341,7 +352,7 @@ export function DioramaStage({
         onNavigateRoom(doorway.target);
       }
     },
-    [room.id, onNavigateRoom]
+    [room.id, onNavigateRoom, onSecretPassageFound]
   );
 
   const handleCircleTracePointerMove = (
