@@ -78,13 +78,21 @@ export function MarkdownFolioView({ project, onClose }: MarkdownFolioViewProps) 
     project.galleryImages && project.galleryImages.length > 0 ? (
       <div
         data-testid={`${project.id}-gallery`}
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        className={`grid grid-cols-1 gap-3 ${
+          project.galleryColumns === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+        }`}
       >
         {project.galleryImages.map((item, imgIdx) => (
           <figure
             key={imgIdx}
-            className={`flex flex-col overflow-hidden rounded-sm border border-[rgba(197,155,83,0.24)] bg-[#120e0b] p-2.5 ${
-              item.wide ? 'sm:col-span-2' : ''
+            className={`flex flex-col overflow-hidden rounded-sm border border-[rgba(197,155,83,0.24)] bg-[#120e0b] ${
+              project.galleryColumns === 3 ? 'p-2' : 'p-2.5'
+            } ${
+              item.wide
+                ? project.galleryColumns === 3
+                  ? 'sm:col-span-3'
+                  : 'sm:col-span-2'
+                : ''
             }`}
           >
             <div className="flex flex-1 items-center justify-center">
@@ -98,9 +106,17 @@ export function MarkdownFolioView({ project, onClose }: MarkdownFolioViewProps) 
                 }`}
               />
             </div>
-            <figcaption className="mt-2 truncate text-center font-mono text-[11px] text-[#a8967c]">
-              {item.caption}
-            </figcaption>
+            {item.caption && (
+              <figcaption
+                className={`mt-2 text-center font-mono text-[#a8967c] ${
+                  project.galleryColumns === 3
+                    ? 'whitespace-nowrap text-[10px] tracking-[-0.02em]'
+                    : 'truncate text-[11px]'
+                }`}
+              >
+                {item.caption}
+              </figcaption>
+            )}
           </figure>
         ))}
       </div>

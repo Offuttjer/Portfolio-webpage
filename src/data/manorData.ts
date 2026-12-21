@@ -1,9 +1,11 @@
 import type { RoomRouteId } from '../utils/router';
 import {
+  DRAGONS_DICE_ROLLS_FALLBACK,
   FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
   PONG_DESCRIPTION_FALLBACK,
   RANDOM_LAND_GENERATOR_FALLBACK,
   SNARKY_POETRY_GENERATOR_FALLBACK,
+  XR_SPATIAL_PROTOTYPES_FALLBACK,
 } from '../utils/folioMarkdown';
 import { LIBRARY_CLUE_CODED_TEXT } from '../utils/safeLock';
 
@@ -50,10 +52,11 @@ export interface ProjectPlaceholderSlot {
   previewImageUrl?: string;
   previewImageAlt?: string;
   galleryAfterDescription?: boolean;
+  galleryColumns?: 2 | 3;
   galleryImages?: Array<{
     src: string;
     alt: string;
-    caption: string;
+    caption?: string;
     wide?: boolean;
   }>;
   externalLinks?: Array<{
@@ -609,17 +612,37 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'board-game-ttrpg-design',
         room: 'theater',
         hotspotLabel: 'Board Game & TTRPG Design',
-        placeholderTag: '[PROJECT PLACEHOLDER: Board Game & TTRPG Design — Dragons and Dice Rolls]',
-        title: 'Board Game & TTRPG Design — Dragons and Dice Rolls',
-        subtitle: 'Design Workbench · Tabletop Systems, Polyhedral Dice & Rulebooks',
+        placeholderTag: 'WING III · BLACK BOX THEATER',
+        title: 'Dragons & Dice Rolls',
+        subtitle: '',
         speedrunCategory: 'xr-theater',
         summary:
-          'Folio placeholder for Dragons and Dice Rolls and original tabletop game design work, including rulebook drafts, probability tables, and playtesting notes.',
-        expectedAssets: ['Dragons and Dice Rolls rulebook drafts', 'Component & dice-system prototypes'],
-        plannedElements: [
-          'Dragons and Dice Rolls rulebook & mechanics overview slot',
-          'Tabletop playtest log & balance iteration notes placeholder',
-          'Printable cards, encounter sheets & component gallery slot',
+          'Cooperative storytelling board game inspired by D&D featuring quirky prompt cards and an applause-token reward loop.',
+        expectedAssets: [],
+        plannedElements: [],
+        markdownAssetUrl: './assets/DDR_description.md',
+        markdownFallback: DRAGONS_DICE_ROLLS_FALLBACK,
+        galleryAfterDescription: true,
+        galleryColumns: 3,
+        galleryImages: [
+          {
+            src: './assets/In-Laws.png',
+            alt: 'In-Laws event card: A controlling mother-in-law loudly questions your every decision',
+          },
+          {
+            src: './assets/Cauldron%20Helm.png',
+            alt: 'Cauldron Helm basic item card from Dragons & Dice Rolls',
+          },
+          {
+            src: './assets/Self-Inflating%20Hero%20Vest.png',
+            alt: 'Self-Inflating Hero Vest rare item card from Dragons & Dice Rolls',
+          },
+        ],
+        externalLinks: [
+          {
+            label: 'Visit Webpage',
+            url: 'https://questweight-studios.mailerpage.io/dungeon-dice-rolls',
+          },
         ],
         position: { x: 71, y: 91 },
         hitbox: {
@@ -636,18 +659,15 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'xr-spatial-prototypes',
         room: 'theater',
         hotspotLabel: 'XR & Spatial Prototypes',
-        placeholderTag: '[PROJECT PLACEHOLDER: XR & Spatial Prototypes]',
+        placeholderTag: 'WING III · BLACK BOX THEATER',
         title: 'XR & Spatial Prototypes',
-        subtitle: 'Design Workbench · Stage Maquette & Spatial UX',
+        subtitle: '',
         speedrunCategory: 'xr-theater',
         summary:
-          'Folio placeholder for XR spatial interaction prototypes, miniature stage maquette staging studies, and headset comfort/UX documentation.',
-        expectedAssets: ['XR spatial UX design docs', 'Stage maquette & prototype demos'],
-        plannedElements: [
-          'XR spatial UX wireframes & interaction comfort heuristics slot',
-          'Miniature stage maquette to digital scene-blocking breakdown placeholder',
-          'Spatial prototype video clips & technical notes slot',
-        ],
+          "VR development hasn't started yet, though I'm looking forward to building in that space.",
+        expectedAssets: [],
+        plannedElements: [],
+        markdownFallback: XR_SPATIAL_PROTOTYPES_FALLBACK,
         position: { x: 75, y: 80 },
         hitbox: {
           left: 60,

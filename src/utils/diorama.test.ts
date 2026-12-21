@@ -245,7 +245,26 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
     },
   ]);
   const boardGame = theater.hotspots.find((h) => h.id === 'board-game-ttrpg-design');
-  assert.ok(boardGame && /Dragons and Dice Rolls/i.test(boardGame.title));
+  assert.ok(boardGame);
+  assert.equal(boardGame.title, 'Dragons & Dice Rolls');
+  assert.equal(boardGame.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(boardGame.subtitle, '');
+  assert.equal(boardGame.markdownAssetUrl, './assets/DDR_description.md');
+  assert.equal(boardGame.galleryColumns, 3);
+  assert.equal(boardGame.galleryImages?.length, 3);
+  assert.ok(boardGame.galleryImages?.every((img) => !img.caption));
+  assert.deepEqual(boardGame.externalLinks, [
+    {
+      label: 'Visit Webpage',
+      url: 'https://questweight-studios.mailerpage.io/dungeon-dice-rolls',
+    },
+  ]);
+  const xrSlot = theater.hotspots.find((h) => h.id === 'xr-spatial-prototypes');
+  assert.ok(xrSlot);
+  assert.equal(xrSlot.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(xrSlot.subtitle, '');
+  assert.ok(xrSlot.markdownFallback?.includes("hasn't started yet"));
+  assert.ok(xrSlot.markdownFallback?.includes('looking forward to building'));
   assert.equal(theater.doorways?.length, 3);
   assert.deepEqual(
     theater.doorways?.map((d) => d.target),

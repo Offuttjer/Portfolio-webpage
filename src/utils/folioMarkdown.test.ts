@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  DRAGONS_DICE_ROLLS_FALLBACK,
   FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
   parseFolioMarkdown,
   parseInlineMarkdown,
@@ -91,4 +92,18 @@ test('FORGETFUL_LITTLE_SEEDLINGS_FALLBACK stays in sync with public/assets/seedl
   assert.ok(diskContent.includes('scope freeze'));
   assert.ok(diskContent.includes('Aubry Dalley'));
   assert.ok(diskContent.includes('Recording Note:'));
+});
+
+test('DRAGONS_DICE_ROLLS_FALLBACK stays in sync with public/assets/DDR_description.md', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/DDR_description.md');
+  const diskContent = fs.readFileSync(filePath, 'utf8').trim();
+  assert.equal(DRAGONS_DICE_ROLLS_FALLBACK.trim(), diskContent);
+  const blocks = parseFolioMarkdown(diskContent);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  assert.deepEqual(h2s, ['Description', 'Role', 'Post-Mortem']);
+  assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => t.value.startsWith('# '))));
+  assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => /^link to webpage:/i.test(t.value))));
+  assert.ok(diskContent.includes('applause token'));
+  assert.ok(diskContent.includes('three different games jammed into one box'));
+  assert.ok(diskContent.includes('separate ways on direction'));
 });
