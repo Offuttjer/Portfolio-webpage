@@ -179,6 +179,7 @@ export function MarkdownFolioView({
   onOpenLightbox,
 }: MarkdownFolioViewProps) {
   const [markdown, setMarkdown] = useState<string>(project.markdownFallback ?? '');
+  const [storyText, setStoryText] = useState<string>('');
 
   useEffect(() => {
     setMarkdown(project.markdownFallback ?? '');
@@ -203,6 +204,30 @@ export function MarkdownFolioView({
       active = false;
     };
   }, [project.markdownFallback, project.markdownAssetUrl]);
+
+  useEffect(() => {
+    setStoryText('');
+    if (!project.storyAssetUrl) return;
+    let active = true;
+    fetch(project.storyAssetUrl)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const contentType = res.headers.get('content-type');
+        const text = await res.text();
+        return isValidPlainTextAsset(text, contentType) ? text.trim() : null;
+      })
+      .then((validText) => {
+        if (active && validText) {
+          setStoryText(validText);
+        }
+      })
+      .catch(() => {
+        // Keep fallback paragraphs or note if story file is not present
+      });
+    return () => {
+      active = false;
+    };
+  }, [project.storyAssetUrl]);
 
   const blocks = parseFolioMarkdown(markdown);
 
@@ -422,6 +447,73 @@ export function MarkdownFolioView({
         ) : (
           blocks.map((block, index) => renderBlock(block, index))
         )}
+
+        {project.storySection && (() => {
+          const parsedStanzas = storyText
+            ? storyText
+                .split(/\r?\n\s*\r?\n/)
+                .map((chunk) => chunk.trim())
+                .filter(Boolean)
+            : [];
+          const hasLoadedStory = parsedStanzas.length > 0;
+          const displayParagraphs = hasLoadedStory
+            ? parsedStanzas
+            : (project.storySection.paragraphs ?? []);
+
+          return (
+            <section
+              data-testid={`${project.id}-story-text`}
+              className="mt-6 border-t border-[rgba(197,155,83,0.22)] pt-5"
+            >
+              <div className="rounded-sm border border-[#b89d72]/60 px-5 py-5 text-[#22170f] shadow-[inset_0_0_32px_rgba(92,62,28,0.2),0_12px_28px_rgba(0,0,0,0.38)] sm:px-7 sm:py-6"
+                style={{
+                  background:
+                    'linear-gradient(180deg, #f3e9d2 0%, #eadbbf 65%, #e1cea9 100%)',
+                }}
+              >
+                <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#755329]">
+                  {project.storySection.label}
+                </p>
+                <h3 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#1e140c]">
+                  {project.storySection.title}
+                </h3>
+                <div className="my-3.5 h-px w-16 bg-[#8c6734]/45" aria-hidden="true" />
+
+                {displayParagraphs.length > 0 ? (
+                  <div className="max-w-[65ch] space-y-3.5 font-body text-[15px] leading-[1.72] text-[#281b12]">
+                    {displayParagraphs.map((para, pIdx) => {
+                      const lines = para.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                      if (lines.length > 1) {
+                        return (
+                          <div
+                            key={pIdx}
+                            className="border-t border-[#8c6734]/30 pt-3 font-body text-[14.5px] leading-relaxed text-[#352418]"
+                          >
+                            {lines.map((line, lIdx) => (
+                              <p key={lIdx}>{line}</p>
+                            ))}
+                          </div>
+                        );
+                      }
+                      return <p key={pIdx}>{para}</p>;
+                    })}
+                    {!hasLoadedStory && project.storySection.signoff && project.storySection.signoff.length > 0 && (
+                      <div className="border-t border-[#8c6734]/30 pt-3 font-body text-[14.5px] leading-relaxed text-[#352418]">
+                        {project.storySection.signoff.map((line, lIdx) => (
+                          <p key={lIdx}>{line}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="font-body text-sm leading-relaxed text-[#4b3523]">
+                    {project.storySection.placeholderNote}
+                  </p>
+                )}
+              </div>
+            </section>
+          );
+        })()}
       </div>
 
       {/* Pinned Footer Action Bar */}

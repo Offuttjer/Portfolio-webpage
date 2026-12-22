@@ -46,7 +46,9 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
   const [dials, setDials] = useState<SafeDials>(INITIAL_SAFE_DIALS);
   const [angles, setAngles] = useState<[number, number, number]>([0, 0, 0]);
   const [vaultState, setVaultState] = useState<'locked' | 'unlocking' | 'unlocked'>('locked');
+  const [lampBurstKey, setLampBurstKey] = useState<number>(0);
   const unlockTimerRef = useRef<number | null>(null);
+  const lampTimerRef = useRef<number | null>(null);
 
   const clearUnlockTimer = useCallback(() => {
     if (unlockTimerRef.current !== null) {
@@ -56,8 +58,24 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
   }, []);
 
   useEffect(() => {
-    return () => clearUnlockTimer();
+    return () => {
+      clearUnlockTimer();
+      if (lampTimerRef.current !== null) {
+        window.clearTimeout(lampTimerRef.current);
+      }
+    };
   }, [clearUnlockTimer]);
+
+  const handleLampFlicker = useCallback(() => {
+    soundEngine.playCandleFlicker();
+    setLampBurstKey((prev) => prev + 1);
+    if (lampTimerRef.current !== null) {
+      window.clearTimeout(lampTimerRef.current);
+    }
+    lampTimerRef.current = window.setTimeout(() => {
+      setLampBurstKey(0);
+    }, 660);
+  }, []);
 
   const checkForUnlock = useCallback(
     (nextDials: SafeDials) => {
@@ -301,6 +319,24 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
               'radial-gradient(circle at 50% 56%, rgba(246, 206, 118, 0.34) 0%, rgba(197, 155, 83, 0.14) 26%, transparent 58%)',
           }}
         />
+
+        {/* Ambient Easter Egg: clickable brass picture light above the hidden safe */}
+        <button
+          type="button"
+          data-testid="safe-lamp-easter-egg"
+          aria-label="Flicker the brass picture light above the safe"
+          onClick={handleLampFlicker}
+          style={{ left: '41%', top: '4%', width: '18%', height: '9%' }}
+          className="absolute z-10 cursor-pointer rounded-full bg-transparent focus-visible:outline-1 focus-visible:outline-[#c59b53]/70"
+        >
+          {lampBurstKey > 0 && (
+            <span
+              key={lampBurstKey}
+              aria-hidden="true"
+              className="candle-flicker-overlay pointer-events-none absolute -inset-x-[40%] -top-[60%] -bottom-[140%] rounded-full"
+            />
+          )}
+        </button>
 
         {/* Three Interactive Brass Combination Dials Pinned Directly Over Painted Safe Dials */}
         {DIAL_SLOTS.map((slot) => {

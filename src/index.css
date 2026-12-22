@@ -157,9 +157,236 @@ h4,
     inset 0 1px 0 rgba(255, 250, 238, 0.72);
 }
 
+@keyframes candleFlickerPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  20% {
+    opacity: 0.86;
+    transform: scale(1.1);
+  }
+  42% {
+    opacity: 0.4;
+    transform: scale(0.95);
+  }
+  64% {
+    opacity: 0.74;
+    transform: scale(1.07);
+  }
+  82% {
+    opacity: 0.28;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+.candle-flicker-overlay {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 226, 152, 0.74) 0%,
+    rgba(244, 166, 66, 0.38) 30%,
+    rgba(220, 116, 36, 0.11) 54%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  filter: blur(5px);
+  animation: candleFlickerPulse 620ms ease-out forwards;
+}
+
+@keyframes chandelierFlickerPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  38% {
+    opacity: 0.42;
+    transform: scale(0.92);
+  }
+  58% {
+    opacity: 0.92;
+    transform: scale(1.16);
+  }
+  78% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.chandelier-flicker-overlay {
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(255, 232, 162, 0.92) 0%,
+    rgba(246, 174, 72, 0.56) 36%,
+    rgba(224, 118, 38, 0.18) 64%,
+    transparent 82%
+  );
+  mix-blend-mode: screen;
+  filter: blur(4px);
+  animation: chandelierFlickerPulse 650ms ease-out forwards;
+}
+
+@keyframes goblinWiggleHop {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(0, -8px, 0) rotate(-9deg);
+  }
+  42% {
+    transform: translate3d(2px, -2px, 0) rotate(10deg);
+  }
+  64% {
+    transform: translate3d(-2px, -6px, 0) rotate(-6deg);
+  }
+  84% {
+    transform: translate3d(1px, -1px, 0) rotate(4deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.goblin-wiggle-active {
+  animation: goblinWiggleHop 580ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+}
+
+@keyframes goblinToastTilt {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translate3d(0, -6px, 0) rotate(12deg) scale(1.06);
+  }
+  52% {
+    transform: translate3d(2px, -9px, 0) rotate(-10deg) scale(1.08);
+  }
+  76% {
+    transform: translate3d(0, -3px, 0) rotate(6deg) scale(1.03);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.goblin-toast-active {
+  animation: goblinToastTilt 620ms ease-in-out forwards;
+}
+
+@keyframes fireplaceFlameSurge {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(8%);
+  }
+  22% {
+    opacity: 0.96;
+    transform: scale(1.14) translateY(-6%);
+  }
+  44% {
+    opacity: 0.72;
+    transform: scale(1.04) translateY(-2%);
+  }
+  66% {
+    opacity: 0.88;
+    transform: scale(1.18) translateY(-8%);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92) translateY(0%);
+  }
+}
+
+.fireplace-surge-overlay {
+  background: radial-gradient(
+    ellipse 62% 72% at 50% 68%,
+    rgba(255, 240, 178, 0.95) 0%,
+    rgba(252, 166, 62, 0.72) 34%,
+    rgba(222, 92, 28, 0.34) 60%,
+    transparent 84%
+  );
+  mix-blend-mode: screen;
+  filter: blur(8px);
+  animation: fireplaceFlameSurge 950ms ease-out forwards;
+}
+
+@keyframes windowRattleShimmer {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  18% {
+    opacity: 0.75;
+    transform: translateX(-2px);
+  }
+  38% {
+    opacity: 0.45;
+    transform: translateX(2px);
+  }
+  58% {
+    opacity: 0.65;
+    transform: translateX(-1px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+
+.window-rattle-overlay {
+  background: linear-gradient(
+    125deg,
+    transparent 20%,
+    rgba(224, 238, 255, 0.42) 48%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  animation: windowRattleShimmer 480ms ease-out forwards;
+}
+
+@keyframes ambientQuipFade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -2px);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -6px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+
+.ambient-quip {
+  animation: ambientQuipFade 2100ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .room-crossfade,
-  .dust-mote {
+  .dust-mote,
+  .candle-flicker-overlay,
+  .chandelier-flicker-overlay,
+  .goblin-wiggle-active,
+  .goblin-toast-active,
+  .fireplace-surge-overlay,
+  .window-rattle-overlay,
+  .ambient-quip {
     animation: none;
   }
   *,

@@ -114,6 +114,31 @@ Stage Manager and Creative Contributor (Handwritten Production)
 - **Vocal ambition vs. staging:** The Queen compilation was brutal and could have used simplification, though freezing while the director silently "rocked out" to an unheard guitar solo landed as a highlight. Walking and singing *The Lion Sleeps Tonight* dipped our vocal quality, yet stayed good enough for the room.
 - **Scavenged props & constraint workflow:** Getting every prop gathered by dress rehearsal took serious legwork when materials were whatever we could find—including a mop with barrettes playing the princess. Next time, I'd love to learn modern theater tech and keep a cleaner backup of cues, while still respecting the resourcefulness those limits forced.`;
 
+export const FOR_SALE_FALLBACK = `# FOR SALE
+
+## Description
+I wrote *FOR SALE* for the *Writer's Digest* "Your Story" competition (earning a runner-up placement) after a creepy contest prompt photo reminded me of the childhood fairy tale *Boney Legs*. I pictured the thankless job of a real estate agent trying to move Baba Yaga's cottage—and structured the piece as a straight-faced property listing that gradually leaks what's actually happening inside.
+
+## Role
+Author (Flash Fiction / Satire)
+
+## Post-Mortem
+- **Why the word limit helped:** My first draft ran much longer. Cutting it down to fit the contest cap forced me to make every word do double duty—a lesson in language density I've carried into my satire and fiction ever since.
+- **Finding the deadpan balance:** My original tone was so straight that early readers took it at face value and missed the joke entirely. I had to dial up the "ham" and sharpen the euphemisms so the cover-up was visible without breaking the real-estate voice.
+- **Looking back:** Reading it now, a few of the witch tropes (*spellbinding*, *eye-of-newt*, *shrunken heads*) are a little on the nose. If I rewrote it today, I'd pull back on the obvious signposts and trust subtler, more bureaucratic real-estate spin to carry the horror.`;
+
+export const HIGH_HOPES_FALLBACK = `# High Hopes
+
+## Description
+An original handwritten ensemble vocal arrangement of *High Hopes* prepared for *The Made Maid* inside a prison theater setting where all sheet music, cues, and vocal parts had to be charted by hand.
+
+## Role
+Arranger & Stage Manager (Handwritten Vocal Arrangement)
+
+## Post-Mortem
+- **Full markdown loading:** This folio loads \`/assets/High_Hopes_desc.md\` at runtime as soon as that file is present in \`public/assets/\`.
+- **Constraint-driven arranging:** Charting ensemble vocal parts on paper forced clear, singable harmonies built around first-time performers and tight rehearsal time.`;
+
 const INLINE_TOKEN_RE = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
 
 export function parseInlineMarkdown(text: string): MarkdownInlineToken[] {

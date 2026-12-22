@@ -9,7 +9,24 @@ import {
   type PointerEvent,
 } from 'react';
 import { soundEngine } from '../audio/soundEngine';
-import type { DoorwayLink, ProjectPlaceholderSlot, RoomConfig } from '../data/manorData';
+import type {
+  AmbientEasterEgg,
+  DoorwayLink,
+  ProjectPlaceholderSlot,
+  RoomConfig,
+} from '../data/manorData';
+import {
+  CANDLE_FLICKER_DURATION_MS,
+  createInitialWindowEggState,
+  evaluateWindowClick,
+  FIREPLACE_SURGE_DURATION_MS,
+  GOBLIN_ANIMATE_DURATION_MS,
+  pickNextQuip,
+  QUIP_DISPLAY_DURATION_MS,
+  WINDOW_RATTLE_DURATION_MS,
+  WINDOW_REPAIR_DURATION_MS,
+  type WindowEggState,
+} from '../utils/ambientEggs';
 import {
   advanceCircleTrace,
   advanceClickSequence,
@@ -24,6 +41,7 @@ import {
   generateTheaterDustMotes,
   generateWarmDustMotes,
   getSecretPassageKey,
+  isPointInRect,
   markSecretPassagePromptSeen,
   readSeenSecretPassages,
   shouldShowSecretPassagePrompt,
@@ -80,6 +98,7 @@ export function DioramaStage({
   const isModalOpenRef = useRef<boolean>(isModalOpen);
   const secretClicksRef = useRef<Record<string, SecretClickState>>({});
   const circleTracesRef = useRef<Record<string, CircleTraceState>>({});
+  const secretDoorRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const sequenceStepRef = useRef<number>(0);
   const seenSecretPromptsRef = useRef<Set<string>>(readSeenSecretPassages());
   const rafIdRef = useRef<number | null>(null);
@@ -91,6 +110,19 @@ export function DioramaStage({
   const [traceVisual, setTraceVisual] = useState<CircleTraceVisual | null>(null);
   const [secretPromptDoorway, setSecretPromptDoorway] = useState<DoorwayLink | null>(null);
   const [sequenceStepDebug, setSequenceStepDebug] = useState<number>(0);
+  const [ambientBursts, setAmbientBursts] = useState<Record<string, number>>({});
+  const [crackedWindows, setCrackedWindows] = useState<Record<string, boolean>>({});
+  const [ambientQuip, setAmbientQuip] = useState<{
+    id: string;
+    nonce: number;
+    text: string;
+    leftPercent: number;
+    topPercent: number;
+  } | null>(null);
+
+  const windowStatesRef = useRef<Record<string, WindowEggState>>({});
+  const quipCursorsRef = useRef<Record<string, number>>({});
+  const ambientTimersRef = useRef<number[]>([]);
 
   const effectiveModalOpen = isModalOpen || secretPromptDoorway !== null;
 
@@ -101,17 +133,36 @@ export function DioramaStage({
     return generateWarmDustMotes(28);
   }, [room.id]);
 
-  // Reset room-local secret trace, sequence progress, and confirmation note on wing switch
+  const clearAmbientTimers = useCallback(() => {
+    for (const id of ambientTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    ambientTimersRef.current = [];
+  }, []);
+
   useEffect(() => {
+    return () => {
+      clearAmbientTimers();
+    };
+  }, [clearAmbientTimers]);
+
+  // Reset room-local secret trace, sequence progress, ambient effects, and confirmation note on wing switch
+  useEffect(() => {
+    clearAmbientTimers();
     secretClicksRef.current = {};
     circleTracesRef.current = {};
+    windowStatesRef.current = {};
+    quipCursorsRef.current = {};
     sequenceStepRef.current = 0;
     setSequenceStepDebug(0);
     setTraceVisual(null);
     setSecretPromptDoorway(null);
     setHoveredId(null);
     setFloatingLabel(null);
-  }, [room.id]);
+    setAmbientBursts({});
+    setCrackedWindows({});
+    setAmbientQuip(null);
+  }, [room.id, clearAmbientTimers]);
 
   // Freeze parallax immediately when a folio or secret passage modal opens and clear hover overlays
   useEffect(() => {
@@ -355,51 +406,68 @@ export function DioramaStage({
     [room.id, onNavigateRoom, onSecretPassageFound]
   );
 
-  const handleCircleTracePointerMove = (
-    doorway: DoorwayLink,
-    event: PointerEvent<HTMLButtonElement>
-  ) => {
-    if (isModalOpenRef.current) return;
-    if (doorway.activationMode !== 'circle-trace') return;
+  const handleStagePointerMove = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (isModalOpenRef.current) return;
+      const circleDoorways = room.doorways?.filter(
+        (doorway) => doorway.activationMode === 'circle-trace'
+      );
+      if (!circleDoorways || circleDoorways.length === 0) return;
 
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+      for (const doorway of circleDoorways) {
+        const traceKey = `${room.id}-${doorway.target}`;
+        const el = secretDoorRefs.current[doorway.target];
+        if (!el) continue;
 
-    const traceKey = `${room.id}-${doorway.target}`;
-    const prev = circleTracesRef.current[traceKey] ?? createInitialCircleTraceState();
-    const centerX = rect.left + rect.width * 0.5;
-    const centerY = rect.top + rect.height * 0.54;
-    const targetDeg = doorway.circleTraceTargetDeg ?? CIRCLE_TRACE_TARGET_DEG;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
 
-    const next = advanceCircleTrace(
-      prev,
-      event.clientX,
-      event.clientY,
-      centerX,
-      centerY,
-      targetDeg
-    );
+        if (!isPointInRect(event.clientX, event.clientY, rect, 8)) {
+          if (circleTracesRef.current[traceKey]?.lastAngleRad != null) {
+            resetCircleTrace(traceKey);
+          }
+          const doorId = `door-${doorway.target}`;
+          setHoveredId((current) => (current === doorId ? null : current));
+          continue;
+        }
 
-    circleTracesRef.current[traceKey] = {
-      lastAngleRad: next.lastAngleRad,
-      cumulativeRad: next.cumulativeRad,
-      completed: next.completed,
-    };
+        const prev = circleTracesRef.current[traceKey] ?? createInitialCircleTraceState();
+        const centerX = rect.left + rect.width * 0.5;
+        const centerY = rect.top + rect.height * 0.54;
+        const targetDeg = doorway.circleTraceTargetDeg ?? CIRCLE_TRACE_TARGET_DEG;
 
-    if (next.completed) {
-      circleTracesRef.current[traceKey] = createInitialCircleTraceState();
-      triggerSecretDoorway(doorway);
-      return;
-    }
+        const next = advanceCircleTrace(
+          prev,
+          event.clientX,
+          event.clientY,
+          centerX,
+          centerY,
+          targetDeg
+        );
 
-    if (next.lastAngleRad !== null) {
-      setTraceVisual({
-        key: traceKey,
-        progress: next.progress,
-        angleRad: next.lastAngleRad,
-      });
-    }
-  };
+        circleTracesRef.current[traceKey] = {
+          lastAngleRad: next.lastAngleRad,
+          cumulativeRad: next.cumulativeRad,
+          completed: next.completed,
+        };
+
+        if (next.completed) {
+          circleTracesRef.current[traceKey] = createInitialCircleTraceState();
+          triggerSecretDoorway(doorway);
+          return;
+        }
+
+        if (next.lastAngleRad !== null) {
+          setTraceVisual({
+            key: traceKey,
+            progress: next.progress,
+            angleRad: next.lastAngleRad,
+          });
+        }
+      }
+    },
+    [room.doorways, room.id, resetCircleTrace, triggerSecretDoorway]
+  );
 
   const handleDoorwayActivate = (doorway: DoorwayLink) => {
     if (doorway.activationMode === 'circle-trace') {
@@ -485,6 +553,111 @@ export function DioramaStage({
     [room.secretSequence, room.hotspots, onSelectHotspot]
   );
 
+  const handleAmbientPropClick = useCallback((prop: AmbientEasterEgg) => {
+    const now = Date.now();
+    const hb = prop.hitbox;
+    const anchorX = Math.max(12, Math.min(88, hb.left + hb.width * 0.5));
+    const anchorY = Math.max(8, hb.top - 1);
+
+    const scheduleTimer = (cb: () => void, delayMs: number) => {
+      const id = window.setTimeout(cb, delayMs);
+      ambientTimersRef.current.push(id);
+    };
+
+    const showQuip = (text: string, customY?: number) => {
+      if (!text) return;
+      const nonce = now + Math.random();
+      setAmbientQuip({ id: prop.id, nonce, text, leftPercent: anchorX, topPercent: customY ?? anchorY });
+      scheduleTimer(() => {
+        setAmbientQuip((prev) => (prev?.nonce === nonce ? null : prev));
+      }, QUIP_DISPLAY_DURATION_MS);
+    };
+
+    const triggerBurst = (durationMs: number) => {
+      const token = now + Math.floor(Math.random() * 1000);
+      setAmbientBursts((prev) => ({ ...prev, [prop.id]: token }));
+      scheduleTimer(() => {
+        setAmbientBursts((prev) => {
+          if (prev[prop.id] !== token) return prev;
+          const next = { ...prev };
+          delete next[prop.id];
+          return next;
+        });
+      }, durationMs);
+    };
+
+    if (prop.kind === 'candle') {
+      soundEngine.playCandleFlicker();
+      triggerBurst(CANDLE_FLICKER_DURATION_MS);
+      return;
+    }
+
+    if (prop.kind === 'goblin') {
+      soundEngine.playGoblinSqueak();
+      triggerBurst(GOBLIN_ANIMATE_DURATION_MS);
+      if (prop.quips && prop.quips.length > 0) {
+        const cursor = quipCursorsRef.current[prop.id] ?? 0;
+        quipCursorsRef.current[prop.id] = cursor + 1;
+        showQuip(pickNextQuip(prop.quips, cursor), Math.max(6, hb.top + (hb.top < 6 ? hb.height + 2 : -1)));
+      }
+      return;
+    }
+
+    if (prop.kind === 'goblin-mug') {
+      soundEngine.playGoblinMugToast();
+      triggerBurst(GOBLIN_ANIMATE_DURATION_MS);
+      if (prop.quips && prop.quips.length > 0) {
+        const cursor = quipCursorsRef.current[prop.id] ?? 0;
+        quipCursorsRef.current[prop.id] = cursor + 1;
+        showQuip(pickNextQuip(prop.quips, cursor));
+      }
+      return;
+    }
+
+    if (prop.kind === 'fireplace') {
+      soundEngine.playFireplaceSurge();
+      triggerBurst(FIREPLACE_SURGE_DURATION_MS);
+      if (prop.quips && prop.quips.length > 0) {
+        const cursor = quipCursorsRef.current[prop.id] ?? 0;
+        quipCursorsRef.current[prop.id] = cursor + 1;
+        showQuip(pickNextQuip(prop.quips, cursor), hb.top - 10);
+      }
+      return;
+    }
+
+    if (prop.kind === 'window') {
+      const prevState = windowStatesRef.current[prop.id] ?? createInitialWindowEggState();
+      const { shatter, nextState } = evaluateWindowClick(
+        prevState,
+        now,
+        Boolean(prop.allowRareShatter)
+      );
+      windowStatesRef.current[prop.id] = nextState;
+
+      if (shatter) {
+        soundEngine.playWindowShatter();
+        triggerBurst(WINDOW_REPAIR_DURATION_MS);
+        setCrackedWindows((prev) => ({ ...prev, [prop.id]: true }));
+        showQuip('Oops — auto-glazing in 3… 2… 1…');
+        scheduleTimer(() => {
+          setCrackedWindows((prev) => {
+            const next = { ...prev };
+            delete next[prop.id];
+            return next;
+          });
+        }, WINDOW_REPAIR_DURATION_MS);
+      } else {
+        soundEngine.playWindowTap();
+        triggerBurst(WINDOW_RATTLE_DURATION_MS);
+        if (prop.quips && prop.quips.length > 0) {
+          const cursor = quipCursorsRef.current[prop.id] ?? 0;
+          quipCursorsRef.current[prop.id] = cursor + 1;
+          showQuip(pickNextQuip(prop.quips, cursor));
+        }
+      }
+    }
+  }, []);
+
   const clearHover = (id: string) => {
     setHoveredId((current) => (current === id ? null : current));
     setFloatingLabel(null);
@@ -504,6 +677,7 @@ export function DioramaStage({
         data-debug-hitboxes={debugHitboxes ? 'true' : 'false'}
         data-sequence-step={room.secretSequence ? String(sequenceStepDebug) : undefined}
         onMouseMove={handleStageMouseMove}
+        onPointerMove={handleStagePointerMove}
         onMouseLeave={handleStageMouseLeave}
         className="relative aspect-[16/9] w-full max-w-[1380px] overflow-hidden rounded-sm border border-[rgba(197,155,83,0.35)] bg-[#120e0b] shadow-[0_28px_80px_rgba(0,0,0,0.78)] max-h-[calc(100vh-6.25rem)]"
       >
@@ -902,6 +1076,9 @@ export function DioramaStage({
               return (
                 <button
                   key={doorway.target}
+                  ref={(node) => {
+                    secretDoorRefs.current[doorway.target] = node;
+                  }}
                   type="button"
                   data-testid={`hitbox-secret-${doorway.target}`}
                   data-trace-progress={
@@ -914,18 +1091,15 @@ export function DioramaStage({
                   onClick={() => handleDoorwayActivate(doorway)}
                   onMouseEnter={(e) => handleDoorwayEnter(doorway, e)}
                   onMouseMove={(e) => handleDoorwayEnter(doorway, e)}
-                  onPointerMove={(e) => handleCircleTracePointerMove(doorway, e)}
                   onPointerLeave={() => {
-                    if (doorway.activationMode === 'circle-trace') {
-                      resetCircleTrace(traceKey);
+                    if (doorway.activationMode !== 'circle-trace') {
+                      clearHover(doorId);
                     }
-                    clearHover(doorId);
                   }}
                   onMouseLeave={() => {
-                    if (doorway.activationMode === 'circle-trace') {
-                      resetCircleTrace(traceKey);
+                    if (doorway.activationMode !== 'circle-trace') {
+                      clearHover(doorId);
                     }
-                    clearHover(doorId);
                   }}
                   onFocus={() => {
                     setHoveredId(doorId);
@@ -1055,6 +1229,136 @@ export function DioramaStage({
               </button>
             );
           })}
+
+          {/* Subtle Ambient Easter Eggs (Candles, Foyer Goblins, Fireplace Flare, Windows) */}
+          {room.ambientProps?.map((prop) => {
+            const hb = prop.hitbox;
+            const burstKey = ambientBursts[prop.id];
+            const isActive = Boolean(burstKey);
+            const isCracked = Boolean(crackedWindows[prop.id]);
+
+            const animClass =
+              isActive && prop.kind === 'goblin'
+                ? 'goblin-wiggle-active'
+                : isActive && prop.kind === 'goblin-mug'
+                  ? 'goblin-toast-active'
+                  : '';
+
+            return (
+              <button
+                key={prop.id}
+                type="button"
+                data-testid={`ambient-${prop.id}`}
+                data-ambient-kind={prop.kind}
+                data-ambient-active={isActive ? 'true' : 'false'}
+                data-ambient-cracked={isCracked ? 'true' : 'false'}
+                aria-label={prop.ariaLabel}
+                onDragStart={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.detail > 0) {
+                    e.currentTarget.blur();
+                  }
+                  handleAmbientPropClick(prop);
+                }}
+                style={{
+                  left: `${hb.left}%`,
+                  top: `${hb.top}%`,
+                  width: `${hb.width}%`,
+                  height: `${hb.height}%`,
+                  zIndex: hb.zIndex ?? 17,
+                  borderRadius: hb.borderRadius ?? '30%',
+                }}
+                className={`group absolute cursor-pointer select-none focus-visible:outline-1 focus-visible:outline-[#c59b53]/70 ${animClass} ${
+                  debugHitboxes
+                    ? 'border border-dashed border-[#a6d4b0]/85 bg-[#a6d4b0]/12'
+                    : 'border border-transparent bg-transparent'
+                }`}
+              >
+                {/* Candle soft warm amber flicker centered on the flame/wick (chandelier preserved unchanged) */}
+                {isActive && prop.kind === 'candle' && (
+                  prop.id === 'foyer-candle-chandelier' ? (
+                    <span
+                      key={burstKey}
+                      aria-hidden="true"
+                      className="chandelier-flicker-overlay pointer-events-none absolute -inset-[85%] rounded-full"
+                    />
+                  ) : (
+                    <span
+                      key={burstKey}
+                      aria-hidden="true"
+                      className="candle-flicker-overlay pointer-events-none absolute left-1/2 top-[22%] aspect-square w-[162%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                    />
+                  )
+                )}
+
+                {/* Goblin subtle warm mischievous pulse on poke */}
+                {isActive && (prop.kind === 'goblin' || prop.kind === 'goblin-mug') && (
+                  <span
+                    key={burstKey}
+                    aria-hidden="true"
+                    className="diegetic-glow pointer-events-none absolute -inset-[28%] rounded-full opacity-90"
+                  />
+                )}
+
+                {/* Fireplace roaring flame surge expanding over the hearth */}
+                {isActive && prop.kind === 'fireplace' && (
+                  <span
+                    key={burstKey}
+                    aria-hidden="true"
+                    className="fireplace-surge-overlay pointer-events-none absolute -inset-x-[135%] -top-[185%] -bottom-[35%] rounded-full"
+                  />
+                )}
+
+                {/* Window tap shimmer or rare hairline crack repair gag */}
+                {isActive && prop.kind === 'window' && !isCracked && (
+                  <span
+                    key={burstKey}
+                    aria-hidden="true"
+                    className="window-rattle-overlay pointer-events-none absolute inset-0 rounded-[inherit]"
+                  />
+                )}
+                {isCracked && prop.kind === 'window' && (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 100 100"
+                    className="pointer-events-none absolute inset-0 h-full w-full opacity-85"
+                  >
+                    <path
+                      d="M50 48 L36 22 M50 48 L72 28 M50 48 L64 78 M50 48 L28 66 M36 22 L22 18 M72 28 L86 38 M64 78 L54 92"
+                      stroke="rgba(232,244,255,0.88)"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                  </svg>
+                )}
+
+                {debugHitboxes && (
+                  <span className="pointer-events-none absolute -top-4 left-0 whitespace-nowrap rounded-xs bg-[#120e0b]/90 px-1 py-0.5 font-mono text-[8.5px] leading-none text-[#a6d4b0]">
+                    {prop.label}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          {/* Brief fading quip bubble for goblins, fireplace, and window interactions */}
+          {ambientQuip && (
+            <div
+              key={ambientQuip.nonce}
+              role="status"
+              aria-live="polite"
+              data-testid="ambient-quip-bubble"
+              style={{
+                left: `${ambientQuip.leftPercent}%`,
+                top: `${ambientQuip.topPercent}%`,
+              }}
+              className="ambient-quip pointer-events-none absolute z-40 whitespace-nowrap rounded-sm border border-[rgba(197,155,83,0.52)] bg-[#140f0c]/92 px-2.5 py-1 font-display text-xs font-medium italic text-[#f3dfb6] shadow-[0_8px_20px_rgba(0,0,0,0.75)]"
+            >
+              {ambientQuip.text}
+            </div>
+          )}
         </div>
 
         {/* Soft Drifting Dust Motes (Moonlight in Library; Warm Amber/Ember in Arcade) */}

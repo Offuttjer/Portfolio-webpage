@@ -5,7 +5,9 @@ import path from 'node:path';
 import {
   DRAGONS_DICE_ROLLS_FALLBACK,
   ENIGMA_DESCRIPTION_FALLBACK,
+  FOR_SALE_FALLBACK,
   FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
+  HIGH_HOPES_FALLBACK,
   parseFolioMarkdown,
   parseInlineMarkdown,
   PONG_DESCRIPTION_FALLBACK,
@@ -136,4 +138,33 @@ test('THE_MADE_MAID_FALLBACK stays in sync with public/assets/Made_Maid_desc.md'
   assert.ok(listBlock.items.every((item) => item[0]?.type === 'bold'));
   assert.ok(diskContent.includes('High Hopes'));
   assert.ok(diskContent.includes('mop with barrettes'));
+});
+
+test('FOR_SALE_FALLBACK stays in sync with public/assets/FOR_SALE_desc.md', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/FOR_SALE_desc.md');
+  const diskContent = fs.readFileSync(filePath, 'utf8').trim();
+  assert.equal(FOR_SALE_FALLBACK.trim(), diskContent);
+  const blocks = parseFolioMarkdown(diskContent);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  assert.deepEqual(h2s, ['Description', 'Role', 'Post-Mortem']);
+  assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => t.value.startsWith('# '))));
+  const listBlock = blocks.find((b) => b.type === 'list');
+  assert.ok(listBlock && listBlock.type === 'list' && listBlock.items.length === 3);
+  assert.ok(listBlock.items.every((item) => item[0]?.type === 'bold'));
+  assert.ok(diskContent.includes('Baba Yaga'));
+  assert.ok(diskContent.includes('deadpan balance'));
+});
+
+test('HIGH_HOPES_FALLBACK parses cleanly into Description, Role, and Post-Mortem', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/High_Hopes_desc.md');
+  const source = fs.existsSync(filePath)
+    ? fs.readFileSync(filePath, 'utf8').trim()
+    : HIGH_HOPES_FALLBACK.trim();
+  const blocks = parseFolioMarkdown(source);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  assert.deepEqual(h2s, ['Description', 'Role', 'Post-Mortem']);
+  assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => t.value.startsWith('# '))));
+  const listBlock = blocks.find((b) => b.type === 'list');
+  assert.ok(listBlock && listBlock.type === 'list' && listBlock.items.length >= 1);
+  assert.ok(listBlock.items.every((item) => item[0]?.type === 'bold'));
 });

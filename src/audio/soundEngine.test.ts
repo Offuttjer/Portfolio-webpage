@@ -47,6 +47,12 @@ test('soundEngine methods safely no-op when AudioContext is unavailable', () => 
   soundEngine.playRotorSpinSequence(8);
   soundEngine.playSafeDialTick();
   soundEngine.playSafeUnlock();
+  soundEngine.playCandleFlicker();
+  soundEngine.playGoblinSqueak();
+  soundEngine.playGoblinMugToast();
+  soundEngine.playFireplaceSurge();
+  soundEngine.playWindowTap();
+  soundEngine.playWindowShatter();
   soundEngine.cancelRotorSpin();
   soundEngine.setEnabled(false);
   assert.equal(soundEngine.isEnabled(), false);

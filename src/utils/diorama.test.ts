@@ -16,6 +16,7 @@ import {
   generateTheaterDustMotes,
   generateWarmDustMotes,
   getSecretPassageKey,
+  isPointInRect,
   markSecretPassagePromptSeen,
   shouldShowSecretPassagePrompt,
   stepDampedParallax,
@@ -207,13 +208,14 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.equal(foyer.secretSequence?.unlockHotspotId, 'hidden-safe-stub');
 
   const theater = ROOM_CONFIGS.theater;
-  assert.equal(theater.hotspots.length, 4);
+  assert.equal(theater.hotspots.length, 5);
   assert.ok(theater.hotspots.every((h) => Boolean(h.hitbox)));
   assert.deepEqual(
     theater.hotspots.map((h) => h.id),
     [
       'immersive-theater-pixera',
       'stage-managers-prompt-book',
+      'music-stand-high-hopes',
       'board-game-ttrpg-design',
       'xr-spatial-prototypes',
     ]
@@ -260,6 +262,26 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
       { src: './assets/Made%20Maid%20Music.jpg', caption: 'Vocal & arrangement packet' },
     ]
   );
+  assert.equal(stageManager.hitbox?.top, 72);
+  assert.equal(stageManager.hitbox?.height, 23);
+  const musicStand = theater.hotspots.find((h) => h.id === 'music-stand-high-hopes');
+  assert.ok(musicStand);
+  assert.equal(musicStand.hotspotLabel, 'Music Stand');
+  assert.equal(musicStand.title, 'High Hopes');
+  assert.equal(musicStand.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(musicStand.subtitle, '');
+  assert.equal(musicStand.markdownAssetUrl, './assets/High_Hopes_desc.md');
+  assert.equal(musicStand.galleryAfterDescription, true);
+  assert.deepEqual(
+    musicStand.galleryImages?.map((img) => ({ src: img.src, caption: img.caption, wide: img.wide })),
+    [
+      {
+        src: './assets/High_Hopes_pg1.jpg',
+        caption: 'Handwritten arrangement (Page 1)',
+        wide: true,
+      },
+    ]
+  );
   const boardGame = theater.hotspots.find((h) => h.id === 'board-game-ttrpg-design');
   assert.ok(boardGame);
   assert.equal(boardGame.title, 'Dragons & Dice Rolls');
@@ -269,6 +291,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.equal(boardGame.galleryColumns, 3);
   assert.equal(boardGame.galleryImages?.length, 3);
   assert.ok(boardGame.galleryImages?.every((img) => !img.caption));
+  assert.ok(boardGame.hitbox && boardGame.hitbox.width * boardGame.hitbox.height > 17.5 * 14.5);
   assert.deepEqual(boardGame.externalLinks, [
     {
       label: 'Visit Webpage',
@@ -279,6 +302,8 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.ok(xrSlot);
   assert.equal(xrSlot.placeholderTag, 'WING III · BLACK BOX THEATER');
   assert.equal(xrSlot.subtitle, '');
+  assert.ok(xrSlot.hitbox && xrSlot.hitbox.left >= 75 && xrSlot.hitbox.width <= 15);
+  assert.ok(boardGame.hitbox && xrSlot.hitbox && boardGame.hitbox.left + boardGame.hitbox.width <= xrSlot.hitbox.left);
   assert.ok(xrSlot.markdownFallback?.includes("hasn't started yet"));
   assert.ok(xrSlot.markdownFallback?.includes('looking forward to building'));
   assert.equal(theater.doorways?.length, 3);
@@ -297,6 +322,28 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
 
   const library = ROOM_CONFIGS.library;
   assert.equal(library.hotspots.length, 5);
+  const forSale = library.hotspots.find((h) => h.id === 'writers-digest-runner-up');
+  assert.ok(forSale);
+  assert.equal(forSale.title, 'FOR SALE');
+  assert.equal(forSale.placeholderTag, 'WING IV · GRAND LIBRARY');
+  assert.equal(forSale.subtitle, '');
+  assert.equal(forSale.markdownAssetUrl, './assets/FOR_SALE_desc.md');
+  assert.equal(forSale.storyAssetUrl, './assets/FOR_SALE_story.txt');
+  assert.equal(forSale.galleryAfterDescription, true);
+  assert.equal(forSale.galleryColumns, 2);
+  assert.deepEqual(
+    forSale.galleryImages?.map((img) => ({ src: img.src, caption: img.caption })),
+    [
+      { src: './assets/FOR%20SALE%20pg1.jpg', caption: 'Handwritten draft & cutout (Page 1)' },
+      { src: './assets/FOR%20SALE%20pg2.jpg', caption: 'Handwritten draft (Page 2)' },
+    ]
+  );
+  assert.deepEqual(forSale.externalLinks, [
+    {
+      label: "Read on Writer's Digest",
+      url: 'https://www.writersdigest.com/wd-competitions/your-story-113',
+    },
+  ]);
   const clueScrap = library.hotspots.find((h) => h.id === 'library-pillar-clue-scrap');
   assert.ok(clueScrap?.hitbox);
   assert.equal(clueScrap.kind, 'clue-scrap');
@@ -398,4 +445,37 @@ test('secret passage confirmation note shows once per passage and never repeats 
   assert.equal(shouldShowSecretPassagePrompt(seen, libraryKey, prompt), false);
   assert.equal(shouldShowSecretPassagePrompt(seen, arcadeKey, prompt), false);
   assert.equal(shouldShowSecretPassagePrompt(new Set(), libraryKey, undefined), false);
+});
+
+test('all four rooms wire ambient Easter egg candles, Foyer goblins, Arcade fireplace flare, and windows', () => {
+  for (const roomId of ['foyer', 'arcade', 'theater', 'library'] as const) {
+    const props = ROOM_CONFIGS[roomId].ambientProps ?? [];
+    assert.ok(props.some((p) => p.kind === 'candle'), `${roomId} should have clickable candles`);
+  }
+
+  const foyerProps = ROOM_CONFIGS.foyer.ambientProps ?? [];
+  assert.ok(foyerProps.filter((p) => p.kind === 'goblin').length >= 4);
+  const mugGoblin = foyerProps.find((p) => p.kind === 'goblin-mug');
+  assert.ok(mugGoblin && (mugGoblin.quips?.length ?? 0) >= 2);
+  assert.ok(foyerProps.some((p) => p.kind === 'window'));
+
+  const arcadeProps = ROOM_CONFIGS.arcade.ambientProps ?? [];
+  const hearth = arcadeProps.find((p) => p.kind === 'fireplace');
+  assert.ok(hearth);
+  // Fireplace flame-flare sits strictly inside the burning logs, leaving the circle-trace rim open
+  assert.ok(hearth.hitbox.left >= 54 && hearth.hitbox.left + hearth.hitbox.width <= 66);
+
+  const theaterProps = ROOM_CONFIGS.theater.ambientProps ?? [];
+  assert.ok(theaterProps.some((p) => p.kind === 'window'));
+  assert.ok(theaterProps.some((p) => p.id === 'theater-window-top-left' && p.kind === 'window'));
+  assert.ok((ROOM_CONFIGS.library.ambientProps ?? []).some((p) => p.kind === 'window'));
+});
+
+test('isPointInRect supports rim tolerance so nested hearth logs never cancel circle traces', () => {
+  const rect = { left: 500, top: 400, right: 760, bottom: 640 };
+  assert.equal(isPointInRect(600, 520, rect), true);
+  assert.equal(isPointInRect(494, 520, rect, 8), true);
+  assert.equal(isPointInRect(485, 520, rect, 8), false);
+  assert.equal(isPointInRect(600, 646, rect, 8), true);
+  assert.equal(isPointInRect(600, 655, rect, 8), false);
 });

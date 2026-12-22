@@ -2,7 +2,9 @@ import type { RoomRouteId } from '../utils/router';
 import {
   DRAGONS_DICE_ROLLS_FALLBACK,
   ENIGMA_DESCRIPTION_FALLBACK,
+  FOR_SALE_FALLBACK,
   FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
+  HIGH_HOPES_FALLBACK,
   PONG_DESCRIPTION_FALLBACK,
   RANDOM_LAND_GENERATOR_FALLBACK,
   SNARKY_POETRY_GENERATOR_FALLBACK,
@@ -66,6 +68,14 @@ export interface ProjectPlaceholderSlot {
     url: string | null;
   }>;
   codeUrl?: string;
+  storyAssetUrl?: string;
+  storySection?: {
+    label: string;
+    title: string;
+    paragraphs?: string[];
+    signoff?: string[];
+    placeholderNote?: string;
+  };
   kind: 'project' | 'safe-stub' | 'plaque' | 'clue-scrap' | 'bio-folio';
 }
 
@@ -104,6 +114,18 @@ export interface SecretSequenceConfig {
   nodes: SecretSequenceNode[];
 }
 
+export type AmbientPropKind = 'candle' | 'goblin' | 'goblin-mug' | 'fireplace' | 'window';
+
+export interface AmbientEasterEgg {
+  id: string;
+  kind: AmbientPropKind;
+  label: string;
+  ariaLabel: string;
+  hitbox: DiegeticHitbox;
+  quips?: string[];
+  allowRareShatter?: boolean;
+}
+
 export interface RoomConfig {
   id: RoomRouteId;
   navEmoji: string;
@@ -115,6 +137,7 @@ export interface RoomConfig {
   hotspots: ProjectPlaceholderSlot[];
   doorways?: DoorwayLink[];
   secretSequence?: SecretSequenceConfig;
+  ambientProps?: AmbientEasterEgg[];
 }
 
 export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
@@ -288,6 +311,115 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         },
       ],
     },
+    ambientProps: [
+      // Flickering candles & sconces
+      {
+        id: 'foyer-candle-left-arch',
+        kind: 'candle',
+        label: 'Wall Candle',
+        ariaLabel: 'Flicker wall candle beside left archway',
+        hitbox: { left: 4.5, top: 40, width: 3.2, height: 10.5, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'foyer-candle-armor',
+        kind: 'candle',
+        label: 'Sconce Candle',
+        ariaLabel: 'Flicker sconce candle beside gold armor',
+        hitbox: { left: 22.8, top: 45, width: 2.9, height: 9.5, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'foyer-candle-balcony-left',
+        kind: 'candle',
+        label: 'Balcony Sconce',
+        ariaLabel: 'Flicker upper balcony sconce',
+        hitbox: { left: 18.6, top: 9.2, width: 2.9, height: 9, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'foyer-candle-balcony-mid',
+        kind: 'candle',
+        label: 'Balcony Candle',
+        ariaLabel: 'Flicker balcony candle beside the goblin',
+        hitbox: { left: 37.8, top: 21.5, width: 2.8, height: 8, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'foyer-candle-chandelier',
+        kind: 'candle',
+        label: 'Grand Chandelier',
+        ariaLabel: 'Flicker central brass chandelier',
+        hitbox: { left: 43.2, top: 9.5, width: 13.0, height: 14.5, zIndex: 17, borderRadius: '42%' },
+      },
+      {
+        id: 'foyer-candle-stairs',
+        kind: 'candle',
+        label: 'Stairwell Sconce',
+        ariaLabel: 'Flicker stairwell wall sconce',
+        hitbox: { left: 70.6, top: 29.5, width: 3.5, height: 8.5, zIndex: 17, borderRadius: '40%' },
+      },
+      // Clickable stone & balcony goblins
+      {
+        id: 'foyer-goblin-far-left',
+        kind: 'goblin',
+        label: 'Rafter Goblin',
+        ariaLabel: 'Poke mischievous rafter goblin on the left',
+        hitbox: { left: 3.2, top: 7.5, width: 5.8, height: 16.5, zIndex: 18, borderRadius: '30%' },
+        quips: ['Hehehe!', 'Watch the beams!', 'Psst! Check the armor.'],
+      },
+      {
+        id: 'foyer-goblin-arch-left',
+        kind: 'goblin',
+        label: 'Balcony Goblin',
+        ariaLabel: 'Poke balcony archway goblin',
+        hitbox: { left: 22.8, top: 1.5, width: 4.4, height: 13, zIndex: 18, borderRadius: '30%' },
+        quips: ['*skitter*', 'Upstairs holds secrets!', 'Hee!'],
+      },
+      {
+        id: 'foyer-goblin-mug',
+        kind: 'goblin-mug',
+        label: 'Mug Goblin',
+        ariaLabel: 'Toast the mug-holding balcony goblin',
+        hitbox: { left: 34.0, top: 13.2, width: 4.3, height: 12.8, zIndex: 18, borderRadius: '30%' },
+        quips: [
+          'Cheers, traveler!',
+          'To zero bugs!',
+          'Bottoms up!',
+          'A pint before the vault?',
+        ],
+      },
+      {
+        id: 'foyer-goblin-mid-shadow',
+        kind: 'goblin',
+        label: 'Shadow Goblin',
+        ariaLabel: 'Poke shy goblin near the chandelier',
+        hitbox: { left: 41.8, top: 19.5, width: 3.4, height: 9.5, zIndex: 18, borderRadius: '30%' },
+        quips: ['*eep!*', 'Wasn’t me!', 'Did you see that?'],
+      },
+      {
+        id: 'foyer-goblin-stairs-right',
+        kind: 'goblin',
+        label: 'Stair Goblin',
+        ariaLabel: 'Poke goblin perched above the stairs',
+        hitbox: { left: 76.2, top: 19.5, width: 5.0, height: 10.5, zIndex: 18, borderRadius: '30%' },
+        quips: ['Mind the steps!', 'Tapping works wonders.', '*cackle*'],
+      },
+      {
+        id: 'foyer-goblin-far-right',
+        kind: 'goblin',
+        label: 'Doorway Goblin',
+        ariaLabel: 'Poke grinning goblin perched on the right beam',
+        hitbox: { left: 87.5, top: 1.2, width: 6.5, height: 16.5, zIndex: 18, borderRadius: '30%' },
+        quips: ['Arcade’s that way!', 'Nice hat!', '*snicker*'],
+      },
+      // Arched Gothic stairwell window
+      {
+        id: 'foyer-window-stairs',
+        kind: 'window',
+        label: 'Gothic Window',
+        ariaLabel: 'Tap the arched stairwell window',
+        hitbox: { left: 58.6, top: 10.5, width: 8.6, height: 25.5, zIndex: 14, borderRadius: '46% 46% 6% 6%' },
+        allowRareShatter: true,
+        quips: ['*tap, tap*', 'Drafty tonight…', '*latch rattle*'],
+      },
+    ],
   },
 
   arcade: {
@@ -498,6 +630,67 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         isSecret: true,
       },
     ],
+    ambientProps: [
+      // Flickering candles & brass lanterns
+      {
+        id: 'arcade-candle-left-lamp',
+        kind: 'candle',
+        label: 'Brass Lantern',
+        ariaLabel: 'Flicker hanging left brass lantern',
+        hitbox: { left: 34.5, top: 14.5, width: 4.5, height: 11.5, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'arcade-candle-sconce-left',
+        kind: 'candle',
+        label: 'Hearth Sconce',
+        ariaLabel: 'Flicker sconce left of the fireplace',
+        hitbox: { left: 47.6, top: 35.5, width: 3.0, height: 9.0, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'arcade-candle-mantel',
+        kind: 'candle',
+        label: 'Mantel Candle',
+        ariaLabel: 'Flicker candle on the fireplace mantel',
+        hitbox: { left: 51.8, top: 35.5, width: 2.8, height: 8.2, zIndex: 19, borderRadius: '40%' },
+      },
+      {
+        id: 'arcade-candle-sconce-right',
+        kind: 'candle',
+        label: 'Hearth Sconce',
+        ariaLabel: 'Flicker sconce right of the fireplace',
+        hitbox: { left: 69.0, top: 35.0, width: 3.0, height: 9.0, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'arcade-candle-right-lamp',
+        kind: 'candle',
+        label: 'Brass Lantern',
+        ariaLabel: 'Flicker hanging right brass lantern',
+        hitbox: { left: 73.5, top: 13.0, width: 4.8, height: 12.0, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'arcade-candle-desk-wall',
+        kind: 'candle',
+        label: 'Desk Wall Candle',
+        ariaLabel: 'Flicker candle on wall above the desk',
+        hitbox: { left: 86.2, top: 40.2, width: 3.0, height: 9.5, zIndex: 19, borderRadius: '40%' },
+      },
+      {
+        id: 'arcade-candle-desk',
+        kind: 'candle',
+        label: 'Taper Candle',
+        ariaLabel: 'Flicker desk taper candle',
+        hitbox: { left: 85.4, top: 55.0, width: 2.6, height: 7.5, zIndex: 23, borderRadius: '40%' },
+      },
+      // Isolated flame-flare trigger strictly inside the burning logs (keeps circle-trace ring around hearth rim completely clear)
+      {
+        id: 'arcade-fireplace-logs',
+        kind: 'fireplace',
+        label: 'Hearth Flames',
+        ariaLabel: 'Stoke the Arcane Arcade fireplace flames',
+        hitbox: { left: 56.2, top: 59.0, width: 7.0, height: 10.0, zIndex: 19, borderRadius: '40% 40% 18% 18%' },
+        quips: ['*whoosh!*', 'Toasty!', '*crackle…*'],
+      },
+    ],
   },
 
   theater: {
@@ -613,14 +806,52 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
             caption: 'Vocal & arrangement packet',
           },
         ],
-        position: { x: 27, y: 84 },
+        position: { x: 27, y: 83.5 },
         hitbox: {
           left: 12,
-          top: 69,
+          top: 72,
           width: 31,
-          height: 31,
+          height: 23,
           zIndex: 20,
           borderRadius: '10% 10% 2% 2%',
+        },
+        kind: 'project',
+      },
+      {
+        id: 'music-stand-high-hopes',
+        room: 'theater',
+        hotspotLabel: 'Music Stand',
+        placeholderTag: 'WING III · BLACK BOX THEATER',
+        title: 'High Hopes',
+        subtitle: '',
+        speedrunCategory: 'xr-theater',
+        summary:
+          'Handwritten ensemble vocal arrangement prepared for The Made Maid inside a prison theater production.',
+        expectedAssets: [
+          'public/assets/High_Hopes_desc.md',
+          'public/assets/High_Hopes_pg1.jpg',
+        ],
+        plannedElements: [],
+        markdownAssetUrl: './assets/High_Hopes_desc.md',
+        markdownFallback: HIGH_HOPES_FALLBACK,
+        galleryAfterDescription: true,
+        galleryColumns: 2,
+        galleryImages: [
+          {
+            src: './assets/High_Hopes_pg1.jpg',
+            alt: 'Handwritten vocal arrangement sheet for High Hopes (Page 1)',
+            caption: 'Handwritten arrangement (Page 1)',
+            wide: true,
+          },
+        ],
+        position: { x: 38.5, y: 64.5 },
+        hitbox: {
+          left: 34.8,
+          top: 53.5,
+          width: 7.4,
+          height: 22.5,
+          zIndex: 22,
+          borderRadius: '14% 14% 6% 6%',
         },
         kind: 'project',
       },
@@ -660,12 +891,12 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
             url: 'https://questweight-studios.mailerpage.io/dungeon-dice-rolls',
           },
         ],
-        position: { x: 71, y: 91 },
+        position: { x: 66, y: 89.5 },
         hitbox: {
-          left: 62.5,
-          top: 84.5,
-          width: 17.5,
-          height: 14.5,
+          left: 57,
+          top: 80,
+          width: 18,
+          height: 19,
           zIndex: 22,
           borderRadius: '12% 12% 4% 4%',
         },
@@ -684,11 +915,11 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         expectedAssets: [],
         plannedElements: [],
         markdownFallback: XR_SPATIAL_PROTOTYPES_FALLBACK,
-        position: { x: 75, y: 80 },
+        position: { x: 82.75, y: 81 },
         hitbox: {
-          left: 60,
+          left: 75.5,
           top: 71.5,
-          width: 30,
+          width: 14.5,
           height: 19,
           zIndex: 18,
           borderRadius: '12% 12% 4% 4%',
@@ -748,6 +979,86 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         },
       },
     ],
+    ambientProps: [
+      // Flickering candles, sconces & stage rig
+      {
+        id: 'theater-candle-far-left',
+        kind: 'candle',
+        label: 'Wall Sconce',
+        ariaLabel: 'Flicker far-left theater sconce',
+        hitbox: { left: 5.2, top: 39.5, width: 2.8, height: 9.5, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'theater-candle-left-door',
+        kind: 'candle',
+        label: 'Exit Lantern',
+        ariaLabel: 'Flicker lantern above the oak exit door',
+        hitbox: { left: 14.0, top: 26.5, width: 3.6, height: 9.0, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'theater-candle-sconce-left',
+        kind: 'candle',
+        label: 'Curtain Sconce',
+        ariaLabel: 'Flicker sconce beside the left velvet curtain',
+        hitbox: { left: 22.0, top: 44.0, width: 2.6, height: 9.5, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'theater-candle-sconce-stage-left',
+        kind: 'candle',
+        label: 'Stage Sconce',
+        ariaLabel: 'Flicker stage-left candle sconce',
+        hitbox: { left: 36.2, top: 39.0, width: 2.6, height: 8.5, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'theater-candle-sconce-stage-right',
+        kind: 'candle',
+        label: 'Stage Sconce',
+        ariaLabel: 'Flicker stage-right candle sconce',
+        hitbox: { left: 78.8, top: 39.5, width: 2.8, height: 8.5, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'theater-candle-far-right',
+        kind: 'candle',
+        label: 'Wall Sconce',
+        ariaLabel: 'Flicker far-right theater sconce',
+        hitbox: { left: 92.2, top: 38.5, width: 2.8, height: 10.0, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'theater-candle-rig',
+        kind: 'candle',
+        label: 'Stage Light Rig',
+        ariaLabel: 'Flicker overhead brass lighting rig',
+        hitbox: { left: 48.0, top: 10.0, width: 12.5, height: 14.5, zIndex: 13, borderRadius: '42%' },
+      },
+      // High clerestory windows
+      {
+        id: 'theater-window-top-left',
+        kind: 'window',
+        label: 'Dormer Window',
+        ariaLabel: 'Tap top-left upper theater window',
+        hitbox: { left: 28.5, top: 9.5, width: 5.0, height: 14.0, zIndex: 12, borderRadius: '44% 44% 8% 8%' },
+        allowRareShatter: true,
+        quips: ['*tap*', 'Draft from the eaves…', '*rattle*'],
+      },
+      {
+        id: 'theater-window-left',
+        kind: 'window',
+        label: 'Clerestory Window',
+        ariaLabel: 'Tap left upper theater window',
+        hitbox: { left: 42.5, top: 13.0, width: 4.5, height: 10.0, zIndex: 12, borderRadius: '44% 44% 8% 8%' },
+        allowRareShatter: true,
+        quips: ['*tap*', 'Quiet backstage…', '*rattle*'],
+      },
+      {
+        id: 'theater-window-right',
+        kind: 'window',
+        label: 'Clerestory Window',
+        ariaLabel: 'Tap right upper theater window',
+        hitbox: { left: 71.2, top: 9.5, width: 4.5, height: 10.0, zIndex: 12, borderRadius: '44% 44% 8% 8%' },
+        allowRareShatter: true,
+        quips: ['*tap*', 'Just the breeze.', '*rattle*'],
+      },
+    ],
   },
 
   library: {
@@ -798,17 +1109,50 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         id: 'writers-digest-runner-up',
         room: 'library',
         hotspotLabel: 'Published Shelf',
-        placeholderTag: "[PROJECT PLACEHOLDER: Writer's Digest Competition Runner-Up]",
-        title: "Writer's Digest Competition Runner-Up",
-        subtitle: 'Published Shelf · Fiction Recognition',
+        placeholderTag: 'WING IV · GRAND LIBRARY',
+        title: 'FOR SALE',
+        subtitle: '',
         speedrunCategory: 'writing-craft',
         summary:
-          "Folio placeholder for the competition story excerpt and external link to Writer's Digest.",
-        expectedAssets: ['Story excerpt', "External Writer's Digest link"],
+          "Flash fiction satire written for the Writer's Digest \"Your Story\" competition (runner-up), imagining a real estate agent trying to move Baba Yaga's cottage.",
+        markdownAssetUrl: './assets/FOR_SALE_desc.md',
+        markdownFallback: FOR_SALE_FALLBACK,
+        storyAssetUrl: './assets/FOR_SALE_story.txt',
+        storySection: {
+          label: 'Typed Manuscript',
+          title: 'FOR SALE',
+          placeholderNote:
+            'Click either handwritten page above to read the original draft full-screen with zoom & pan, or drop the typed text into public/assets/FOR_SALE_story.txt to display it here automatically.',
+        },
+        galleryColumns: 2,
+        galleryAfterDescription: true,
+        galleryImages: [
+          {
+            src: './assets/FOR%20SALE%20pg1.jpg',
+            alt: 'FOR SALE handwritten draft page 1 with magazine cutout of the cottage',
+            caption: 'Handwritten draft & cutout (Page 1)',
+          },
+          {
+            src: './assets/FOR%20SALE%20pg2.jpg',
+            alt: 'FOR SALE handwritten draft page 2 (back)',
+            caption: 'Handwritten draft (Page 2)',
+          },
+        ],
+        expectedAssets: [
+          'public/assets/FOR_SALE_desc.md',
+          'public/assets/FOR SALE pg1.jpg',
+          'public/assets/FOR SALE pg2.jpg',
+        ],
+        externalLinks: [
+          {
+            label: "Read on Writer's Digest",
+            url: 'https://www.writersdigest.com/wd-competitions/your-story-113',
+          },
+        ],
         plannedElements: [
-          'Formatted editorial excerpt reader slot',
-          'Competition details & editorial context note',
-          "External link slot to Writer's Digest",
+          'Handwritten draft & magazine cutout gallery with zoom lightbox',
+          'Description, role, and post-mortem loaded from FOR_SALE_desc.md',
+          'Full typed story reader section inside the scrollable folio',
         ],
         position: { x: 43, y: 36 },
         hitbox: {
@@ -955,6 +1299,75 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         glowStyle: 'gold',
         hideTooltip: true,
         isSecret: true,
+      },
+    ],
+    ambientProps: [
+      // Flickering candles & hanging lanterns across the Grand Library
+      {
+        id: 'library-candle-left',
+        kind: 'candle',
+        label: 'Wall Candle',
+        ariaLabel: 'Flicker candle sconce above the cookbook pedestal',
+        hitbox: { left: 5.5, top: 50.0, width: 3.4, height: 10.5, zIndex: 18, borderRadius: '40%' },
+      },
+      {
+        id: 'library-candle-upper-left',
+        kind: 'candle',
+        label: 'Balcony Lantern',
+        ariaLabel: 'Flicker upper-left balcony lantern',
+        hitbox: { left: 23.0, top: 11.5, width: 3.4, height: 9.5, zIndex: 19, borderRadius: '40%' },
+      },
+      {
+        id: 'library-candle-alcove',
+        kind: 'candle',
+        label: 'Shelf Lantern',
+        ariaLabel: 'Flicker lantern beside the rolling ladder',
+        hitbox: { left: 32.2, top: 43.0, width: 3.2, height: 10.5, zIndex: 18, borderRadius: '40%' },
+      },
+      {
+        id: 'library-candle-ceiling-left',
+        kind: 'candle',
+        label: 'Hanging Lantern',
+        ariaLabel: 'Flicker ceiling lantern left of the window',
+        hitbox: { left: 42.0, top: 24.5, width: 3.6, height: 10.5, zIndex: 16, borderRadius: '40%' },
+      },
+      {
+        id: 'library-candle-ceiling-right',
+        kind: 'candle',
+        label: 'Hanging Lantern',
+        ariaLabel: 'Flicker ceiling lantern right of the window',
+        hitbox: { left: 72.5, top: 20.5, width: 4.0, height: 11.5, zIndex: 16, borderRadius: '40%' },
+      },
+      {
+        id: 'library-candle-upper-right',
+        kind: 'candle',
+        label: 'Balcony Lantern',
+        ariaLabel: 'Flicker upper-right shelf lantern',
+        hitbox: { left: 81.8, top: 25.5, width: 3.2, height: 8.0, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'library-candle-lower-right',
+        kind: 'candle',
+        label: 'Shelf Lantern',
+        ariaLabel: 'Flicker lower-right wall lantern',
+        hitbox: { left: 81.5, top: 44.5, width: 3.4, height: 9.0, zIndex: 17, borderRadius: '40%' },
+      },
+      {
+        id: 'library-candle-desk',
+        kind: 'candle',
+        label: 'Desk Candle',
+        ariaLabel: 'Flicker taper candle on the manuscripts desk',
+        hitbox: { left: 53.5, top: 78.2, width: 3.2, height: 8.8, zIndex: 22, borderRadius: '40%' },
+      },
+      // Towering moonlit Gothic window
+      {
+        id: 'library-window-gothic',
+        kind: 'window',
+        label: 'Moonlit Window',
+        ariaLabel: 'Tap the tall Gothic library window',
+        hitbox: { left: 55.2, top: 14.0, width: 14.5, height: 44.0, zIndex: 13, borderRadius: '46% 46% 4% 4%' },
+        allowRareShatter: true,
+        quips: ['*tap, tap*', 'Moonlight holds steady.', '*latch rattle*'],
       },
     ],
   },

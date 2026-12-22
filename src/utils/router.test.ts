@@ -81,5 +81,5 @@ test('Manor room configs and Speedrun columns include Pong embed slot and all 12
     (sum, col) => sum + col.projects.length,
     0
   );
-  assert.equal(totalSpeedrunProjects, 13);
+  assert.equal(totalSpeedrunProjects, 14);
 });

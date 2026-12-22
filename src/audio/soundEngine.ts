@@ -615,6 +615,275 @@ class ManorSoundEngine {
       // Safe no-op
     }
   }
+
+  /** Subtle, soft flame puff and 1–2 gentle micro-crackle ticks for manor candles. */
+  public playCandleFlicker(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    try {
+      const now = ctx.currentTime;
+      const baseFreq = randomizePitch(320, 0.12);
+
+      // Quiet, low-mid filtered air-puff/whoosh with gentle envelope and short decay
+      this.playFilteredNoise(ctx, this.masterGain, {
+        startAt: now,
+        duration: 0.145,
+        filterType: 'bandpass',
+        freqStart: baseFreq,
+        freqEnd: baseFreq * 1.42,
+        q: 0.9,
+        peakGain: 0.038,
+        attack: 0.032,
+      });
+
+      // 1–2 very soft, quick micro-crackle ticks
+      const tickCount = Math.random() > 0.4 ? 2 : 1;
+      for (let i = 0; i < tickCount; i += 1) {
+        const tickAt = now + 0.038 + i * randomizePitch(0.052, 0.22);
+        this.playFilteredNoise(ctx, this.masterGain, {
+          startAt: tickAt,
+          duration: 0.011,
+          filterType: 'bandpass',
+          freqStart: randomizePitch(1450, 0.16),
+          q: 2.4,
+          peakGain: 0.018,
+          attack: 0.002,
+        });
+      }
+    } catch {
+      // Safe no-op
+    }
+  }
+
+  /** Mischievous randomized-pitch goblin squeak/chatter burst. */
+  public playGoblinSqueak(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    try {
+      const now = ctx.currentTime;
+      const chirpCount = Math.random() > 0.45 ? 3 : 2;
+      const basePitch = randomizePitch(760, 0.18);
+
+      for (let i = 0; i < chirpCount; i += 1) {
+        const start = now + i * randomizePitch(0.072, 0.16);
+        const dur = 0.055;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+        const f0 = basePitch * (0.9 + i * 0.14);
+        const f1 = f0 * randomizePitch(1.38, 0.12);
+        osc.frequency.setValueAtTime(f0, start);
+        osc.frequency.exponentialRampToValueAtTime(f1, start + dur * 0.55);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 0.85, start + dur);
+
+        filter.type = 'bandpass';
+        filter.frequency.value = f0 * 1.4;
+        filter.Q.value = 1.6;
+
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(0.095, start + 0.008);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.01);
+
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(this.masterGain);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      }
+    } catch {
+      // Safe no-op
+    }
+  }
+
+  /** Ceramic mug clink, quick gulp, and playful low chuckle for the mug-holding goblin. */
+  public playGoblinMugToast(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    try {
+      const now = ctx.currentTime;
+
+      // Crisp ceramic/pewter mug clink (dual inharmonic partials)
+      const clinkFreqs = [randomizePitch(1480, 0.06), randomizePitch(2310, 0.06)];
+      clinkFreqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.18);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(idx === 0 ? 0.095 : 0.055, now + 0.004);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+        osc.connect(env);
+        env.connect(this.masterGain!);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      });
+
+      // Soft playful gulp
+      const gulpAt = now + 0.14;
+      const gulp = ctx.createOscillator();
+      const gEnv = ctx.createGain();
+      gulp.type = 'sine';
+      gulp.frequency.setValueAtTime(randomizePitch(260, 0.08), gulpAt);
+      gulp.frequency.exponentialRampToValueAtTime(115, gulpAt + 0.075);
+      gEnv.gain.setValueAtTime(0.0001, gulpAt);
+      gEnv.gain.linearRampToValueAtTime(0.11, gulpAt + 0.014);
+      gEnv.gain.exponentialRampToValueAtTime(0.0001, gulpAt + 0.09);
+      gulp.connect(gEnv);
+      gEnv.connect(this.masterGain);
+      gulp.start(gulpAt);
+      gulp.stop(gulpAt + 0.11);
+
+      // Mischievous double chuckle
+      for (let i = 0; i < 2; i += 1) {
+        const cAt = now + 0.28 + i * 0.085;
+        const ch = ctx.createOscillator();
+        const cEnv = ctx.createGain();
+        ch.type = 'triangle';
+        const f = randomizePitch(340 - i * 32, 0.08);
+        ch.frequency.setValueAtTime(f, cAt);
+        ch.frequency.exponentialRampToValueAtTime(f * 0.72, cAt + 0.06);
+        cEnv.gain.setValueAtTime(0.0001, cAt);
+        cEnv.gain.linearRampToValueAtTime(0.07, cAt + 0.01);
+        cEnv.gain.exponentialRampToValueAtTime(0.0001, cAt + 0.068);
+        ch.connect(cEnv);
+        cEnv.connect(this.masterGain);
+        ch.start(cAt);
+        ch.stop(cAt + 0.08);
+      }
+    } catch {
+      // Safe no-op
+    }
+  }
+
+  /** Warm roaring hearth flame-surge and staggered ember crackles for the Arcade fireplace. */
+  public playFireplaceSurge(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    try {
+      const now = ctx.currentTime;
+
+      // Low resonant flame roar
+      this.playFilteredNoise(ctx, this.masterGain, {
+        startAt: now,
+        duration: 0.72,
+        filterType: 'bandpass',
+        freqStart: 165,
+        freqEnd: 540,
+        q: 0.85,
+        peakGain: 0.21,
+        attack: 0.09,
+      });
+
+      this.playFilteredNoise(ctx, this.masterGain, {
+        startAt: now + 0.16,
+        duration: 0.56,
+        filterType: 'lowpass',
+        freqStart: 420,
+        freqEnd: 150,
+        q: 0.9,
+        peakGain: 0.14,
+        attack: 0.06,
+      });
+
+      // Staggered wood/ember crackles
+      const offsets = [0.05, 0.13, 0.21, 0.34, 0.45, 0.58];
+      offsets.forEach((off) => {
+        this.playFilteredNoise(ctx, this.masterGain!, {
+          startAt: now + randomizePitch(off, 0.12),
+          duration: 0.018,
+          filterType: 'highpass',
+          freqStart: randomizePitch(2100, 0.2),
+          q: 2.0,
+          peakGain: randomizePitch(0.11, 0.2),
+          attack: 0.0015,
+        });
+      });
+    } catch {
+      // Safe no-op
+    }
+  }
+
+  /** Soft glass-tap and wooden mullion latch rattle for manor windows. */
+  public playWindowTap(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    try {
+      const now = ctx.currentTime;
+
+      // Subtle glass ring tap
+      const glass = ctx.createOscillator();
+      const gEnv = ctx.createGain();
+      glass.type = 'sine';
+      const gFreq = randomizePitch(2050, 0.08);
+      glass.frequency.setValueAtTime(gFreq, now);
+      glass.frequency.exponentialRampToValueAtTime(gFreq * 0.92, now + 0.065);
+      gEnv.gain.setValueAtTime(0.0001, now);
+      gEnv.gain.linearRampToValueAtTime(0.06, now + 0.003);
+      gEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+      glass.connect(gEnv);
+      gEnv.connect(this.masterGain);
+      glass.start(now);
+      glass.stop(now + 0.085);
+
+      // Gentle wooden latch rattle
+      const rattleAt = now + 0.055;
+      this.playFilteredNoise(ctx, this.masterGain, {
+        startAt: rattleAt,
+        duration: 0.03,
+        filterType: 'bandpass',
+        freqStart: randomizePitch(640, 0.12),
+        q: 2.0,
+        peakGain: 0.065,
+        attack: 0.003,
+      });
+    } catch {
+      // Safe no-op
+    }
+  }
+
+  /** Rare playful comic glass-tinkle shatter gag (throttled via ambientEggs.ts). */
+  public playWindowShatter(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    try {
+      const now = ctx.currentTime;
+
+      // Crisp short crack burst
+      this.playFilteredNoise(ctx, this.masterGain, {
+        startAt: now,
+        duration: 0.14,
+        filterType: 'highpass',
+        freqStart: 2800,
+        q: 1.3,
+        peakGain: 0.14,
+        attack: 0.002,
+      });
+
+      // Sparkling falling shards
+      const shardFreqs = [3420, 2980, 2620, 3190, 2240];
+      shardFreqs.forEach((f, idx) => {
+        const start = now + 0.03 + idx * randomizePitch(0.048, 0.18);
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'triangle';
+        const freq = randomizePitch(f, 0.08);
+        osc.frequency.setValueAtTime(freq, start);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.88, start + 0.11);
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(0.055, start + 0.003);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
+        osc.connect(env);
+        env.connect(this.masterGain!);
+        osc.start(start);
+        osc.stop(start + 0.14);
+      });
+    } catch {
+      // Safe no-op
+    }
+  }
 }
 
 export const soundEngine = new ManorSoundEngine();

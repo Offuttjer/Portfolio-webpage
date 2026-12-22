@@ -407,6 +407,25 @@ export function advanceCircleTrace(
   };
 }
 
+/**
+ * Checks whether a viewport coordinate lies inside a bounding rect
+ * (with an optional pixel tolerance so traces near the rim do not drop).
+ */
+export function isPointInRect(
+  x: number,
+  y: number,
+  rect: { left: number; top: number; right: number; bottom: number },
+  paddingPx = 0
+): boolean {
+  const pad = Math.max(0, paddingPx);
+  return (
+    x >= rect.left - pad &&
+    x <= rect.right + pad &&
+    y >= rect.top - pad &&
+    y <= rect.bottom + pad
+  );
+}
+
 export const SECRET_PROMPTS_STORAGE_KEY = 'wondergrok_seen_secret_prompts_v1';
 
 export function getSecretPassageKey(fromRoomId: string, targetRoomId: string): string {
