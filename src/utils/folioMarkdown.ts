@@ -2,6 +2,7 @@ export type MarkdownInlineToken =
   | { type: 'text'; value: string }
   | { type: 'bold'; value: string }
   | { type: 'italic'; value: string }
+  | { type: 'boldItalic'; value: string }
   | { type: 'code'; value: string };
 
 export type MarkdownBlock =
@@ -139,7 +140,44 @@ Arranger & Stage Manager (Handwritten Vocal Arrangement)
 - **Full markdown loading:** This folio loads \`/assets/High_Hopes_desc.md\` at runtime as soon as that file is present in \`public/assets/\`.
 - **Constraint-driven arranging:** Charting ensemble vocal parts on paper forced clear, singable harmonies built around first-time performers and tight rehearsal time.`;
 
-const INLINE_TOKEN_RE = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+export const COOKBOOK_FALLBACK = `# Hand-Bound Prison Cookbook
+
+## Description
+*What to Eat When You're Trapped in a Convenience Store During a Zombie Apocalypse* is a self-published, hand-bound prison cookbook written to turn commissary staples into practical, morale-boosting meals. Illustrated by Chan ('24) and featuring tongue-in-cheek back-cover blurbs from Zombie Cid and Boyd Edwards, the book pairs step-by-step recipes with hand-drawn diagrams—culminating in 25 hand-bound and sold copies.
+
+## Role
+Author, Book Designer & Binder (Self-Published Edition)
+
+## Post-Mortem
+- **Tactile craft under constraint:** Designing, collating, and hand-binding 25 physical copies inside a restricted environment demanded clean layouts, durable binding, and visual diagrams that read clearly on black-and-white pages.
+- **Clarity in the kitchen:** Recipes like *Beef Stroganoff*, *Birthday Rice Bowls*, and *Bratwurst* relied on exact commissary item counts, times, and diagrams (including an improvised microwave double-boiler) so readers could cook with limited tools.
+- **Source markdown loading:** This folio fetches \`/assets/cookbook_desc.md\` at runtime as its primary source of truth, falling back to this summary until that file is placed in \`public/assets/\`.`;
+
+export const AMALEKI_GRAPHIC_NOVEL_FALLBACK = `# The Bones of Zarahemla
+
+## Description
+A spoiler-free preview slot for *The Bones of Zarahemla*, an original graphic novel project in development. Full narrative pitch, worldbuilding notes, and visual framing load automatically from \`/assets/amaleki_desc.md\` when present in \`public/assets/\`.
+
+## Role
+Creator & Writer (Graphic Novel in Development)
+
+## Post-Mortem
+- **Visual storytelling notes:** Keeps *Description* above any future concept art or card slot and *Post-Mortem* reflections below—with no full chapters or spoilers.
+- **Source markdown loading:** Add \`public/assets/amaleki_desc.md\` to replace this teaser automatically at runtime.`;
+
+export const KIVU_FICTION_FALLBACK = `# The Boy Who Made The Mountain Laugh
+
+## Description
+A spoiler-free preview slot for *The Boy Who Made The Mountain Laugh*, an original fiction manuscript in development. Full synopsis, metadata, and craft reflections load automatically from \`/assets/TBWMTML.md\` when present in \`public/assets/\`.
+
+## Role
+Author (Original Fiction Manuscript)
+
+## Post-Mortem
+- **Craft & revision notes:** Keeps *Description* above any future visual/card slot and *Post-Mortem* reflections below—with no full chapters or spoilers.
+- **Source markdown loading:** Add \`public/assets/TBWMTML.md\` to replace this teaser automatically at runtime.`;
+
+const INLINE_TOKEN_RE = /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
 
 export function parseInlineMarkdown(text: string): MarkdownInlineToken[] {
   const tokens: MarkdownInlineToken[] = [];
@@ -151,7 +189,9 @@ export function parseInlineMarkdown(text: string): MarkdownInlineToken[] {
       tokens.push({ type: 'text', value: text.slice(lastIndex, idx) });
     }
     const raw = match[0];
-    if (raw.startsWith('**') && raw.endsWith('**')) {
+    if (raw.startsWith('***') && raw.endsWith('***')) {
+      tokens.push({ type: 'boldItalic', value: raw.slice(3, -3) });
+    } else if (raw.startsWith('**') && raw.endsWith('**')) {
       tokens.push({ type: 'bold', value: raw.slice(2, -2) });
     } else if (raw.startsWith('*') && raw.endsWith('*')) {
       tokens.push({ type: 'italic', value: raw.slice(1, -1) });
@@ -233,6 +273,16 @@ export function parseFolioMarkdown(markdown: string): MarkdownBlock[] {
     if (/^[-*]\s+/.test(line)) {
       flushParagraph();
       listBuffer.push(parseInlineMarkdown(line.replace(/^[-*]\s+/, '')));
+      continue;
+    }
+
+    if (/^\*\*[^*]+:\*\*/.test(line)) {
+      flushParagraph();
+      flushList();
+      blocks.push({
+        type: 'paragraph',
+        tokens: parseInlineMarkdown(line),
+      });
       continue;
     }
 

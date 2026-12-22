@@ -124,7 +124,7 @@ export function RoomStage({
             </button>
           ))}
 
-          {/* Arched Doorway Links (Wing I Foyer) */}
+          {/* Arched Doorway Links (Grand Foyer) */}
           {room.doorways?.map((doorway) => (
             <a
               key={doorway.target}

@@ -232,7 +232,7 @@ function ClueScrapView({
                 {project.placeholderTag}
               </p>
               <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#7a5c34]/80">
-                Wing IV · Cipher Note
+                Wing III · Cipher Note
               </span>
             </div>
 
@@ -596,46 +596,6 @@ export function ProjectFolioModal({
                 </>
               )}
             </div>
-          </div>
-        )}
-
-        {project.id === 'hand-bound-cookbook' && (
-          <div className="mt-6 flex min-h-[140px] flex-col items-center justify-center rounded-sm border border-dashed border-[rgba(197,155,83,0.4)] bg-[#120e0b] p-5 text-center">
-            {ASSET_MANIFEST.media.cookbookPhoto ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setLightbox({
-                    items: [
-                      {
-                        src: ASSET_MANIFEST.media.cookbookPhoto!,
-                        alt: 'Hand-bound prison cookbook photography',
-                        caption: project.title,
-                      },
-                    ],
-                    initialIndex: 0,
-                  })
-                }
-                aria-label="Zoom hand-bound prison cookbook photo"
-                className="cursor-zoom-in rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
-              >
-                <img
-                  src={ASSET_MANIFEST.media.cookbookPhoto}
-                  alt="Hand-bound prison cookbook photography"
-                  referrerPolicy="no-referrer"
-                  className="max-h-56 w-auto rounded-sm object-cover"
-                />
-              </button>
-            ) : (
-              <>
-                <p className="font-mono text-xs text-[#c59b53]">
-                  [IMAGE PLACEHOLDER: cookbook_photo.webp]
-                </p>
-                <p className="mt-1.5 font-body text-sm text-[#a8967c]">
-                  Physical binding photography and story of hand-binding and selling 25 copies.
-                </p>
-              </>
-            )}
           </div>
         )}
 

@@ -18,6 +18,13 @@ function InlineTokens({ tokens }: { tokens: MarkdownInlineToken[] }) {
   return (
     <>
       {tokens.map((token, idx) => {
+        if (token.type === 'boldItalic') {
+          return (
+            <strong key={idx} className="font-semibold italic text-[#f3e6cc]">
+              {token.value}
+            </strong>
+          );
+        }
         if (token.type === 'bold') {
           return (
             <strong key={idx} className="font-semibold text-[#f3e6cc]">
@@ -159,10 +166,9 @@ function GalleryImageFrame({
       </div>
       {caption && (
         <figcaption
-          className={`mt-2 text-center font-mono text-[#a8967c] ${
-            isThreeCol
-              ? 'whitespace-nowrap text-[10px] tracking-[-0.02em]'
-              : 'truncate text-[11px]'
+          title={caption}
+          className={`mt-2 truncate text-center font-mono text-[#a8967c] ${
+            isThreeCol ? 'text-[10px] tracking-[-0.02em]' : 'text-[11px]'
           }`}
         >
           {caption}

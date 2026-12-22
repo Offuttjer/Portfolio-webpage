@@ -185,6 +185,10 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   const portrait = foyer.hotspots.find((h) => h.id === 'bio-resume-folio');
   assert.ok(portrait?.hitbox);
   assert.equal(portrait.kind, 'bio-folio');
+  assert.equal(foyer.wingKicker, 'Identity & Secrets');
+  assert.ok(!foyer.wingKicker.includes('Wing'));
+  assert.equal(portrait.placeholderTag, 'Identity & Credentials');
+  assert.ok(!portrait.placeholderTag.includes('Wing'));
   assert.ok(portrait.summary.includes('Arizona State University (4.0 GPA)'));
   assert.ok(!portrait.placeholderTag.includes('PROJECT PLACEHOLDER'));
   const safeStub = foyer.hotspots.find((h) => h.id === 'hidden-safe-stub');
@@ -223,7 +227,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   const mainStage = theater.hotspots.find((h) => h.id === 'immersive-theater-pixera');
   assert.ok(mainStage);
   assert.equal(mainStage.title, 'Forgetful Little Seedlings');
-  assert.equal(mainStage.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(mainStage.placeholderTag, 'WING II · BLACK BOX THEATER');
   assert.equal(mainStage.subtitle, '');
   assert.equal(mainStage.markdownAssetUrl, './assets/seedlings%20description.md');
   assert.equal(mainStage.galleryAfterDescription, true);
@@ -249,7 +253,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   const stageManager = theater.hotspots.find((h) => h.id === 'stage-managers-prompt-book');
   assert.ok(stageManager);
   assert.equal(stageManager.title, 'The Made Maid');
-  assert.equal(stageManager.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(stageManager.placeholderTag, 'WING II · BLACK BOX THEATER');
   assert.equal(stageManager.subtitle, '');
   assert.equal(stageManager.markdownAssetUrl, './assets/Made_Maid_desc.md');
   assert.equal(Boolean(stageManager.galleryAfterDescription), false);
@@ -268,7 +272,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.ok(musicStand);
   assert.equal(musicStand.hotspotLabel, 'Music Stand');
   assert.equal(musicStand.title, 'High Hopes');
-  assert.equal(musicStand.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(musicStand.placeholderTag, 'WING II · BLACK BOX THEATER');
   assert.equal(musicStand.subtitle, '');
   assert.equal(musicStand.markdownAssetUrl, './assets/High_Hopes_desc.md');
   assert.equal(musicStand.galleryAfterDescription, true);
@@ -285,7 +289,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   const boardGame = theater.hotspots.find((h) => h.id === 'board-game-ttrpg-design');
   assert.ok(boardGame);
   assert.equal(boardGame.title, 'Dragons & Dice Rolls');
-  assert.equal(boardGame.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(boardGame.placeholderTag, 'WING II · BLACK BOX THEATER');
   assert.equal(boardGame.subtitle, '');
   assert.equal(boardGame.markdownAssetUrl, './assets/DDR_description.md');
   assert.equal(boardGame.galleryColumns, 3);
@@ -300,7 +304,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   ]);
   const xrSlot = theater.hotspots.find((h) => h.id === 'xr-spatial-prototypes');
   assert.ok(xrSlot);
-  assert.equal(xrSlot.placeholderTag, 'WING III · BLACK BOX THEATER');
+  assert.equal(xrSlot.placeholderTag, 'WING II · BLACK BOX THEATER');
   assert.equal(xrSlot.subtitle, '');
   assert.ok(xrSlot.hitbox && xrSlot.hitbox.left >= 75 && xrSlot.hitbox.width <= 15);
   assert.ok(boardGame.hitbox && xrSlot.hitbox && boardGame.hitbox.left + boardGame.hitbox.width <= xrSlot.hitbox.left);
@@ -321,11 +325,31 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   );
 
   const library = ROOM_CONFIGS.library;
+  assert.equal(library.wingKicker, 'Wing III · Writing & Tactile Craft');
   assert.equal(library.hotspots.length, 5);
+  const cookbook = library.hotspots.find((h) => h.id === 'hand-bound-cookbook');
+  assert.ok(cookbook);
+  assert.equal(cookbook.placeholderTag, 'WING III · GRAND LIBRARY');
+  assert.equal(cookbook.subtitle, '');
+  assert.equal(cookbook.markdownAssetUrl, './assets/cookbook_desc.md');
+  assert.equal(cookbook.galleryAfterDescription, true);
+  assert.equal(cookbook.galleryColumns, 3);
+  assert.deepEqual(
+    cookbook.galleryImages?.map((img) => ({ src: img.src, caption: img.caption })),
+    [
+      { src: './assets/cookbook_cover_photo.jpg', caption: "Cover illustration (Chan '24)" },
+      { src: './assets/interior_cookbook_photo.jpg', caption: 'Interior recipe spread' },
+      {
+        src: './assets/cookbook_back_photo.jpg',
+        caption: 'Back cover blurbs (Zombie Cid & Boyd Edwards)',
+      },
+    ]
+  );
+  assert.ok(!cookbook.expectedAssets.some((a) => a.includes('cookbook_photo.webp') || a.includes('cookbookPhoto')));
   const forSale = library.hotspots.find((h) => h.id === 'writers-digest-runner-up');
   assert.ok(forSale);
   assert.equal(forSale.title, 'FOR SALE');
-  assert.equal(forSale.placeholderTag, 'WING IV · GRAND LIBRARY');
+  assert.equal(forSale.placeholderTag, 'WING III · GRAND LIBRARY');
   assert.equal(forSale.subtitle, '');
   assert.equal(forSale.markdownAssetUrl, './assets/FOR_SALE_desc.md');
   assert.equal(forSale.storyAssetUrl, './assets/FOR_SALE_story.txt');
@@ -344,6 +368,20 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
       url: 'https://www.writersdigest.com/wd-competitions/your-story-113',
     },
   ]);
+  const fiction = library.hotspots.find((h) => h.id === 'unpublished-fiction');
+  assert.ok(fiction);
+  assert.equal(fiction.hotspotLabel, 'Fiction');
+  assert.equal(fiction.title, 'The Boy Who Made The Mountain Laugh');
+  assert.equal(fiction.placeholderTag, 'WING III · GRAND LIBRARY');
+  assert.equal(fiction.markdownAssetUrl, './assets/TBWMTML.md');
+  assert.equal(fiction.galleryAfterDescription, true);
+  const graphicNovel = library.hotspots.find((h) => h.id === 'wondergrok-archive');
+  assert.ok(graphicNovel);
+  assert.equal(graphicNovel.hotspotLabel, 'Graphic Novel');
+  assert.equal(graphicNovel.title, 'The Bones of Zarahemla');
+  assert.equal(graphicNovel.placeholderTag, 'WING III · GRAND LIBRARY');
+  assert.equal(graphicNovel.markdownAssetUrl, './assets/amaleki_desc.md');
+  assert.equal(graphicNovel.galleryAfterDescription, true);
   const clueScrap = library.hotspots.find((h) => h.id === 'library-pillar-clue-scrap');
   assert.ok(clueScrap?.hitbox);
   assert.equal(clueScrap.kind, 'clue-scrap');
@@ -364,7 +402,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   const pong = arcade.hotspots.find((h) => h.id === 'pong-cabinet');
   assert.ok(pong);
   assert.equal(pong.markdownAssetUrl, './assets/Pong%20Description.md');
-  assert.equal(pong.placeholderTag, 'WING II · ARCANE ARCADE');
+  assert.equal(pong.placeholderTag, 'WING I · ARCANE ARCADE');
   assert.equal(pong.subtitle, '');
   assert.ok(pong.markdownFallback?.includes('## Post-Mortem'));
   assert.equal(pong.codeUrl, 'https://github.com/Offuttjer/Pong');
@@ -373,7 +411,7 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   assert.ok(randomLand);
   assert.equal(randomLand.markdownAssetUrl, './assets/Random%20Land%20Generator.md');
   assert.equal(randomLand.previewImageUrl, './assets/land_map.png');
-  assert.equal(randomLand.placeholderTag, 'WING II · ARCANE ARCADE');
+  assert.equal(randomLand.placeholderTag, 'WING I · ARCANE ARCADE');
   assert.equal(randomLand.subtitle, '');
   assert.ok(randomLand.markdownFallback?.includes('## Post-Mortem'));
   assert.equal(randomLand.codeUrl, 'https://github.com/Offuttjer/Random-Land-generator');
@@ -382,12 +420,12 @@ test('Foyer, Arcade, Theater, and Library ASSET_MANIFEST and diegetic hitboxes a
   const poetry = arcade.hotspots.find((h) => h.id === 'snarky-poetry-generator');
   assert.ok(enigma?.hitbox && poetry?.hitbox);
   assert.equal(enigma.title, 'Rotor Machine (CSE 240)');
-  assert.equal(enigma.placeholderTag, 'WING II · ARCANE ARCADE');
+  assert.equal(enigma.placeholderTag, 'WING I · ARCANE ARCADE');
   assert.equal(enigma.subtitle, '');
   assert.equal(enigma.markdownAssetUrl, './assets/enigma_description.md');
   assert.ok(enigma.hitbox.top + enigma.hitbox.height <= poetry.hitbox.top);
   assert.equal(poetry.title, 'Sophisticated Snarky Poetry Generator');
-  assert.equal(poetry.placeholderTag, 'WING II · ARCANE ARCADE');
+  assert.equal(poetry.placeholderTag, 'WING I · ARCANE ARCADE');
   assert.equal(poetry.subtitle, '');
   assert.equal(poetry.markdownAssetUrl, './assets/snarky%20poetry%20generator.md');
   assert.equal(poetry.codeUrl, 'https://github.com/Offuttjer/poetry');

@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  AMALEKI_GRAPHIC_NOVEL_FALLBACK,
+  COOKBOOK_FALLBACK,
   DRAGONS_DICE_ROLLS_FALLBACK,
   ENIGMA_DESCRIPTION_FALLBACK,
   FOR_SALE_FALLBACK,
   FORGETFUL_LITTLE_SEEDLINGS_FALLBACK,
   HIGH_HOPES_FALLBACK,
+  KIVU_FICTION_FALLBACK,
   parseFolioMarkdown,
   parseInlineMarkdown,
   PONG_DESCRIPTION_FALLBACK,
@@ -167,4 +170,45 @@ test('HIGH_HOPES_FALLBACK parses cleanly into Description, Role, and Post-Mortem
   const listBlock = blocks.find((b) => b.type === 'list');
   assert.ok(listBlock && listBlock.type === 'list' && listBlock.items.length >= 1);
   assert.ok(listBlock.items.every((item) => item[0]?.type === 'bold'));
+});
+
+test('COOKBOOK_FALLBACK parses cleanly into Description, Role, and Post-Mortem', () => {
+  const filePath = path.resolve(process.cwd(), 'public/assets/cookbook_desc.md');
+  const source = fs.existsSync(filePath)
+    ? fs.readFileSync(filePath, 'utf8').trim()
+    : COOKBOOK_FALLBACK.trim();
+  const blocks = parseFolioMarkdown(source);
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  assert.deepEqual(h2s, ['Description', 'Role', 'Post-Mortem']);
+  assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => t.value.startsWith('# '))));
+  const listBlock = blocks.find((b) => b.type === 'list');
+  assert.ok(listBlock && listBlock.type === 'list' && listBlock.items.length >= 1);
+  assert.ok(listBlock.items.every((item) => item[0]?.type === 'bold'));
+});
+
+test('AMALEKI and KIVU fallbacks parse cleanly into Description, Role, and Post-Mortem', () => {
+  for (const [assetName, fallback] of [
+    ['amaleki_desc.md', AMALEKI_GRAPHIC_NOVEL_FALLBACK],
+    ['TBWMTML.md', KIVU_FICTION_FALLBACK],
+  ] as const) {
+    const filePath = path.resolve(process.cwd(), 'public/assets', assetName);
+    const source = fs.existsSync(filePath)
+      ? fs.readFileSync(filePath, 'utf8').trim()
+      : fallback.trim();
+    const blocks = parseFolioMarkdown(source);
+    const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+    assert.deepEqual(h2s, ['Description', 'Role', 'Post-Mortem']);
+    assert.ok(!blocks.some((b) => b.type === 'paragraph' && b.tokens.some((t) => t.value.startsWith('# '))));
+  }
+});
+
+test('parseFolioMarkdown separates bold metadata lines and parses bold-italic tokens', () => {
+  const blocks = parseFolioMarkdown('**Genre:** Literary Fantasy\n**Status:** ***Draft in progress***');
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[0].type, 'paragraph');
+  assert.equal(blocks[1].type, 'paragraph');
+  if (blocks[1].type === 'paragraph') {
+    assert.equal(blocks[1].tokens[0]?.type, 'bold');
+    assert.ok(blocks[1].tokens.some((t) => t.type === 'boldItalic' && t.value === 'Draft in progress'));
+  }
 });

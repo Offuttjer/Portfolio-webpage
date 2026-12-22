@@ -9,7 +9,6 @@ export interface AssetManifest {
   rooms: Record<RoomKey, RoomAssetSlots>;
   media: {
     realPortrait: string | null;
-    cookbookPhoto: string | null;
     resumePdf: string | null;
     theaterVideoEmbedUrl: string | null;
     hiddenSafe: string;
@@ -33,7 +32,6 @@ export const ASSET_MANIFEST: AssetManifest = {
   },
   media: {
     realPortrait: './assets/portfolio.jpg',
-    cookbookPhoto: null,
     resumePdf: './assets/Jeremy%20Offutt%20resume.pdf',
     theaterVideoEmbedUrl: null,
     hiddenSafe: './assets/safe1.jpeg',
