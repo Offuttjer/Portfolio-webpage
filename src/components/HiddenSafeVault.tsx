@@ -9,7 +9,6 @@ import {
 } from 'react';
 import { ASSET_MANIFEST } from '../config/assetManifest';
 import {
-  formatCombination,
   INITIAL_SAFE_DIALS,
   isSafeCombinationCorrect,
   SAFE_COMBINATION,
@@ -21,6 +20,14 @@ import {
   type SafeDials,
 } from '../utils/safeLock';
 import { soundEngine } from '../audio/soundEngine';
+import {
+  SHELF_OF_SOMEDAY,
+  VAULT_GOBLIN_FOOTNOTE,
+  VAULT_MOTTO,
+  VAULT_MOTTO_ATTRIBUTION,
+  WHAT_BUILT_THIS_PLACE,
+} from '../utils/vaultGuestbook';
+import { VaultGuestbookLedger } from './VaultGuestbookLedger';
 
 interface HiddenSafeVaultProps {
   onClose: () => void;
@@ -184,23 +191,12 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
       <div data-testid="easter-egg-folio" data-vault-state="unlocked">
         {/* Unlocked Easter Egg Folio Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[rgba(197,155,83,0.28)] pb-4">
-          <div>
-            <p className="font-mono text-xs tracking-wide text-[#c59b53]">
-              [EASTER EGG FOLIO · VAULT UNLOCKED]
-            </p>
-            <h2
-              id="folio-modal-title"
-              className="mt-1 font-display text-2xl font-semibold text-[#e9dec9] sm:text-3xl"
-            >
-              The WonderGrok Secret Vault
-            </h2>
-            <p className="mt-1 font-body text-sm text-[#a8967c]">
-              Hidden Wall Safe Behind the Ornate Portrait · Combination{' '}
-              <span className="font-mono text-[#c59b53]">
-                {formatCombination(SAFE_COMBINATION)}
-              </span>
-            </p>
-          </div>
+          <h2
+            id="folio-modal-title"
+            className="font-display text-2xl font-semibold text-[#e9dec9] sm:text-3xl"
+          >
+            The WonderGrok Secret Vault
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -211,56 +207,96 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
           </button>
         </div>
 
-        {/* Parchment Vault Reward Placeholder */}
+        {/* Parchment Motto Plaque */}
         <div className="parchment-note mt-5 rounded-sm border border-[#c59b53]/75 px-5 py-5 text-[#221811] shadow-[0_14px_34px_rgba(0,0,0,0.45)] sm:px-6">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#7a5422]">
-            🗝️ Manor Vault Discovery
+          <p className="font-mono text-[11px] text-[#7a5422]">
+            House Rule
           </p>
-          <p className="mt-2 font-display text-xl font-semibold leading-snug text-[#1c130d] sm:text-2xl">
-            You cracked the Hidden Safe of WonderGrok Manor.
+          <blockquote className="mt-2 font-display text-2xl font-semibold italic leading-snug text-[#1c130d] sm:text-[1.75rem]">
+            “{VAULT_MOTTO}”
+          </blockquote>
+          <p className="mt-1 font-body text-sm font-semibold text-[#5b3d18]">
+            — {VAULT_MOTTO_ATTRIBUTION}
           </p>
-          <p className="mt-2 font-body text-sm leading-relaxed text-[#3a2a1d]">
-            The iron bolt slides clear and the vault swings open to reveal Jeremy Offutt&apos;s
-            private Easter Egg Folio—reserved for hidden studio commentary, bonus prototypes,
-            and secret archival artifacts.
+          <p className="mt-3 border-t border-[#8c6734]/30 pt-2.5 font-body text-sm leading-relaxed text-[#3a2a1d]">
+            {VAULT_GOBLIN_FOOTNOTE}
           </p>
         </div>
 
-        {/* Reserved Easter Egg Content Slots */}
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-sm border border-dashed border-[rgba(197,155,83,0.4)] bg-[#120e0b] p-4">
+        {/* Two-Column Curated Cards */}
+        <div className="mt-5 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
+          {/* Left Card: Director's Note */}
+          <section
+            aria-labelledby="vault-directors-note-heading"
+            data-testid="vault-directors-note"
+            className="flex flex-col rounded-sm border border-[rgba(197,155,83,0.34)] bg-[#140f0c]/92 p-4 sm:p-5"
+          >
             <p className="font-mono text-[11px] text-[#c59b53]">
-              [EASTER EGG SLOT 01 · DIRECTOR&apos;S NOTE]
+              Director&apos;s Note
             </p>
-            <p className="mt-2 font-body text-sm leading-relaxed text-[#a8967c]">
-              Reserved for a hidden personal reflection, creator commentary, or secret
-              behind-the-scenes manuscript from building WonderGrok Manor.
-            </p>
-          </div>
-          <div className="rounded-sm border border-dashed border-[rgba(92,141,137,0.45)] bg-[#120e0b] p-4">
+            <h3
+              id="vault-directors-note-heading"
+              className="mt-1 font-display text-xl font-semibold text-[#e9dec9] sm:text-2xl"
+            >
+              What Built This Place
+            </h3>
+            <ul className="mt-3 divide-y divide-[rgba(197,155,83,0.14)]">
+              {WHAT_BUILT_THIS_PLACE.map((title) => (
+                <li
+                  key={title}
+                  className="py-2 font-body text-[15.5px] leading-snug text-[#e9dec9] first:pt-0 last:pb-0"
+                >
+                  {title}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Right Card: Secret Artifact — The Someday Shelf */}
+          <section
+            aria-labelledby="vault-someday-heading"
+            data-testid="vault-shelf-of-someday"
+            className="flex flex-col rounded-sm border border-[rgba(92,141,137,0.42)] bg-[#140f0c]/92 p-4 sm:p-5"
+          >
             <p className="font-mono text-[11px] text-[#5c8d89]">
-              [EASTER EGG SLOT 02 · SECRET ARTIFACT]
+              Secret Artifact
             </p>
-            <p className="mt-2 font-body text-sm leading-relaxed text-[#a8967c]">
-              Reserved for a bonus playable micro-experiment, downloadable keepsake, or
-              hidden concept art gallery unlocked only by solving the safe.
+            <h3
+              id="vault-someday-heading"
+              className="mt-1 font-display text-xl font-semibold text-[#e9dec9] sm:text-2xl"
+            >
+              The Someday Shelf
+            </h3>
+            <p className="mt-1 font-body text-sm text-[#a8967c]">
+              Too many dreams, not enough time.
             </p>
-          </div>
+            <ul className="mt-3 list-disc space-y-2.5 pl-4 marker:text-[#5c8d89]">
+              {SHELF_OF_SOMEDAY.map((item) => (
+                <li key={item.title} className="pl-1 font-body text-sm leading-relaxed text-[#a8967c]">
+                  <span className="font-semibold text-[#e9dec9]">{item.title}</span>
+                  <span>: {item.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
+
+        {/* Persistent Guestbook Ledger */}
+        <VaultGuestbookLedger />
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(197,155,83,0.2)] pt-4">
           <button
             type="button"
             data-testid="safe-relock-button"
             onClick={handleResetDials}
-            className="inline-flex min-h-[40px] items-center rounded-sm border border-[rgba(197,155,83,0.32)] bg-[#120e0b] px-4 py-2 font-mono text-xs text-[#a8967c] transition-colors hover:border-[#c59b53] hover:text-[#e9dec9]"
+            className="inline-flex min-h-[40px] items-center rounded-sm border border-[rgba(197,155,83,0.32)] bg-[#120e0b] px-4 py-2 font-mono text-xs text-[#a8967c] transition-colors hover:border-[#c59b53] hover:text-[#e9dec9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
           >
             ← Spin Safe Dials Again
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-[40px] items-center rounded-sm border border-[#c59b53] bg-[#c59b53] px-5 py-2 font-body text-sm font-semibold text-[#120e0b] transition-colors hover:bg-[#d8b067]"
+            className="inline-flex min-h-[40px] items-center rounded-sm border border-[#c59b53] bg-[#c59b53] px-5 py-2 font-body text-sm font-semibold text-[#120e0b] transition-colors hover:bg-[#d8b067] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e9dec9]"
           >
             Close Folio
           </button>
