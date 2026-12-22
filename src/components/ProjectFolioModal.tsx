@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ASSET_MANIFEST } from '../config/assetManifest';
 import type { ProjectPlaceholderSlot } from '../data/manorData';
 import type { LightboxImageItem } from '../utils/lightbox';
-import { isValidPlainTextAsset } from '../utils/safeLock';
+import { fetchPlainTextAsset } from '../utils/safeLock';
 import { EnigmaRotorMachine } from './EnigmaRotorMachine';
 import { HiddenSafeVault } from './HiddenSafeVault';
 import { ImageLightbox } from './ImageLightbox';
@@ -28,18 +28,11 @@ function EngravedPlaqueView({
     setInscription(project.plaqueText ?? '');
     if (!project.plaqueTextAssetUrl) return;
     let active = true;
-    fetch(project.plaqueTextAssetUrl)
-      .then((res) => (res.ok ? res.text() : null))
-      .then((text) => {
-        if (!active || !text) return;
-        const trimmed = text.trim();
-        if (trimmed.length > 0) {
-          setInscription(trimmed);
-        }
-      })
-      .catch(() => {
-        // Keep bundled fallback inscription if fetch is unavailable
-      });
+    fetchPlainTextAsset(project.plaqueTextAssetUrl).then((validText) => {
+      if (active && validText) {
+        setInscription(validText);
+      }
+    });
     return () => {
       active = false;
     };
@@ -141,21 +134,11 @@ function ClueScrapView({
     setCodedText(project.scrapText ?? '');
     if (!project.scrapTextAssetUrl) return;
     let active = true;
-    fetch(project.scrapTextAssetUrl)
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const contentType = res.headers.get('content-type');
-        const text = await res.text();
-        return isValidPlainTextAsset(text, contentType) ? text.trim() : null;
-      })
-      .then((validText) => {
-        if (active && validText) {
-          setCodedText(validText);
-        }
-      })
-      .catch(() => {
-        // Keep bundled coded clue fallback when asset file is unavailable
-      });
+    fetchPlainTextAsset(project.scrapTextAssetUrl).then((validText) => {
+      if (active && validText) {
+        setCodedText(validText);
+      }
+    });
     return () => {
       active = false;
     };

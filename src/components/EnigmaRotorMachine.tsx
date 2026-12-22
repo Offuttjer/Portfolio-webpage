@@ -12,7 +12,7 @@ import {
   type RotorIndex,
   type RotorPair,
 } from '../utils/enigmaCipher';
-import { isValidPlainTextAsset, LIBRARY_CLUE_CLEAR_TEXT } from '../utils/safeLock';
+import { fetchPlainTextAsset, LIBRARY_CLUE_CLEAR_TEXT } from '../utils/safeLock';
 import { soundEngine } from '../audio/soundEngine';
 
 interface EnigmaRotorMachineProps {
@@ -254,26 +254,12 @@ export function EnigmaRotorMachine({ hasCollectedClue }: EnigmaRotorMachineProps
     setSteppedRotors([false, false]);
     setPhase('spinning');
 
-    const [codedText, clearText] = await Promise.all([
-      fetch('./assets/clue%20coded%20text')
-        .then(async (res) => {
-          if (!res.ok) return CLUE_CODED_ASSET_FALLBACK;
-          const body = await res.text();
-          return isValidPlainTextAsset(body, res.headers.get('content-type'))
-            ? body.trim()
-            : CLUE_CODED_ASSET_FALLBACK;
-        })
-        .catch(() => CLUE_CODED_ASSET_FALLBACK),
-      fetch('./assets/clue%20text%20clear')
-        .then(async (res) => {
-          if (!res.ok) return LIBRARY_CLUE_CLEAR_TEXT;
-          const body = await res.text();
-          return isValidPlainTextAsset(body, res.headers.get('content-type'))
-            ? body.trim()
-            : LIBRARY_CLUE_CLEAR_TEXT;
-        })
-        .catch(() => LIBRARY_CLUE_CLEAR_TEXT),
+    const [loadedCoded, loadedClear] = await Promise.all([
+      fetchPlainTextAsset('./assets/clue%20coded%20text'),
+      fetchPlainTextAsset('./assets/clue%20text%20clear'),
     ]);
+    const codedText = loadedCoded ?? CLUE_CODED_ASSET_FALLBACK;
+    const clearText = loadedClear ?? LIBRARY_CLUE_CLEAR_TEXT;
 
     const reducedMotion =
       typeof window !== 'undefined' &&

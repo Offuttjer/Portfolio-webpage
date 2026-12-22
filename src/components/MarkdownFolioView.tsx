@@ -5,7 +5,7 @@ import {
   type MarkdownInlineToken,
 } from '../utils/folioMarkdown';
 import type { LightboxImageItem } from '../utils/lightbox';
-import { isValidPlainTextAsset } from '../utils/safeLock';
+import { fetchPlainTextAsset } from '../utils/safeLock';
 import { VaultClueHitzone } from './VaultClueHitzone';
 
 interface MarkdownFolioViewProps {
@@ -192,21 +192,11 @@ export function MarkdownFolioView({
     setMarkdown(project.markdownFallback ?? '');
     if (!project.markdownAssetUrl) return;
     let active = true;
-    fetch(project.markdownAssetUrl)
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const contentType = res.headers.get('content-type');
-        const text = await res.text();
-        return isValidPlainTextAsset(text, contentType) ? text.trim() : null;
-      })
-      .then((validText) => {
-        if (active && validText) {
-          setMarkdown(validText);
-        }
-      })
-      .catch(() => {
-        // Keep bundled fallback if fetch fails
-      });
+    fetchPlainTextAsset(project.markdownAssetUrl).then((validText) => {
+      if (active && validText) {
+        setMarkdown(validText);
+      }
+    });
     return () => {
       active = false;
     };
@@ -216,21 +206,11 @@ export function MarkdownFolioView({
     setStoryText('');
     if (!project.storyAssetUrl) return;
     let active = true;
-    fetch(project.storyAssetUrl)
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const contentType = res.headers.get('content-type');
-        const text = await res.text();
-        return isValidPlainTextAsset(text, contentType) ? text.trim() : null;
-      })
-      .then((validText) => {
-        if (active && validText) {
-          setStoryText(validText);
-        }
-      })
-      .catch(() => {
-        // Keep fallback paragraphs or note if story file is not present
-      });
+    fetchPlainTextAsset(project.storyAssetUrl).then((validText) => {
+      if (active && validText) {
+        setStoryText(validText);
+      }
+    });
     return () => {
       active = false;
     };

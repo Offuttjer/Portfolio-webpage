@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   encodeClueRot13,
+  fetchPlainTextAsset,
   formatCombination,
   INITIAL_SAFE_DIALS,
   isSafeCombinationCorrect,
@@ -82,3 +83,23 @@ test('isValidPlainTextAsset accepts plain clue text and rejects HTML SPA fallbac
   assert.equal(isValidPlainTextAsset('<html><body>SPA</body></html>', null), false);
   assert.equal(isValidPlainTextAsset('   ', 'text/plain'), false);
 });
+
+test('fetchPlainTextAsset returns trimmed text, rejects HTML/errors, and handles network failure', async () => {
+  const okText = await fetchPlainTextAsset('./assets/test.md', (async () =>
+    new Response('  # Hello  ', { status: 200, headers: { 'Content-Type': 'text/markdown' } })) as typeof fetch);
+  assert.equal(okText, '# Hello');
+
+  const htmlFallback = await fetchPlainTextAsset('./assets/missing.md', (async () =>
+    new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } })) as typeof fetch);
+  assert.equal(htmlFallback, null);
+
+  const notFound = await fetchPlainTextAsset('./assets/404.md', (async () =>
+    new Response('Not found', { status: 404 })) as typeof fetch);
+  assert.equal(notFound, null);
+
+  const networkError = await fetchPlainTextAsset('./assets/offline.md', (async () => {
+    throw new Error('offline');
+  }) as typeof fetch);
+  assert.equal(networkError, null);
+});
+

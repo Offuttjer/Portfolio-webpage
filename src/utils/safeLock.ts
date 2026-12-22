@@ -120,6 +120,25 @@ export function isValidPlainTextAsset(
 }
 
 /**
+ * Fetches a plain-text or Markdown asset from public/assets/, validates it is
+ * not an HTML SPA fallback, and returns trimmed content or null on failure.
+ */
+export async function fetchPlainTextAsset(
+  url: string,
+  fetchFn: typeof fetch = fetch
+): Promise<string | null> {
+  try {
+    const res = await fetchFn(url);
+    if (!res.ok) return null;
+    const contentType = res.headers.get('content-type');
+    const text = await res.text();
+    return isValidPlainTextAsset(text, contentType) ? text.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Exact contents of public/assets/clue text clear.
  */
 export const LIBRARY_CLUE_CLEAR_TEXT = `Seek the first spark where the earliest code took flight,
