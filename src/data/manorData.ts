@@ -14,7 +14,7 @@ import {
   THE_MADE_MAID_FALLBACK,
   XR_SPATIAL_PROTOTYPES_FALLBACK,
 } from '../utils/folioMarkdown';
-import { LIBRARY_CLUE_CODED_TEXT } from '../utils/safeLock';
+import { LIBRARY_CLUE_CODED_TEXT, SAFE_COMBINATION } from '../utils/safeLock';
 
 export interface RoomLayerPlaceholder {
   filename: string;
@@ -78,6 +78,10 @@ export interface ProjectPlaceholderSlot {
     paragraphs?: string[];
     signoff?: string[];
     placeholderNote?: string;
+  };
+  vaultClue?: {
+    digit: string;
+    hint?: string;
   };
   kind: 'project' | 'safe-stub' | 'plaque' | 'clue-scrap' | 'bio-folio';
 }
@@ -458,6 +462,9 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         markdownAssetUrl: './assets/Pong%20Description.md',
         markdownFallback: PONG_DESCRIPTION_FALLBACK,
         codeUrl: 'https://github.com/Offuttjer/Pong',
+        vaultClue: {
+          digit: String(SAFE_COMBINATION[0]),
+        },
         position: { x: 20, y: 44 },
         hitbox: {
           left: 24.5,
@@ -809,6 +816,10 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
             caption: 'Vocal & arrangement packet',
           },
         ],
+        vaultClue: {
+          digit: String(SAFE_COMBINATION[1]),
+          hint: 'Have you read that you should not laugh, it angers the mountain?',
+        },
         position: { x: 27, y: 83.5 },
         hitbox: {
           left: 12,
@@ -1203,6 +1214,9 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         markdownAssetUrl: './assets/TBWMTML.md',
         markdownFallback: KIVU_FICTION_FALLBACK,
         galleryAfterDescription: true,
+        vaultClue: {
+          digit: String(SAFE_COMBINATION[2]),
+        },
         expectedAssets: ['public/assets/TBWMTML.md'],
         plannedElements: [],
         position: { x: 64, y: 54 },

@@ -517,3 +517,33 @@ test('isPointInRect supports rim tolerance so nested hearth logs never cancel ci
   assert.equal(isPointInRect(600, 646, rect, 8), true);
   assert.equal(isPointInRect(600, 655, rect, 8), false);
 });
+
+test('safe combination digits 4-2-7 are wired only on Pong, The Made Maid, and The Boy Who Made The Mountain Laugh', () => {
+  const withClues = (['foyer', 'arcade', 'theater', 'library'] as const).flatMap((roomId) =>
+    ROOM_CONFIGS[roomId].hotspots
+      .filter((h) => Boolean(h.vaultClue))
+      .map((h) => ({ room: roomId, id: h.id, vaultClue: h.vaultClue! }))
+  );
+
+  assert.deepEqual(withClues, [
+    {
+      room: 'arcade',
+      id: 'pong-cabinet',
+      vaultClue: { digit: '4' },
+    },
+    {
+      room: 'theater',
+      id: 'stage-managers-prompt-book',
+      vaultClue: {
+        digit: '2',
+        hint: 'Have you read that you should not laugh, it angers the mountain?',
+      },
+    },
+    {
+      room: 'library',
+      id: 'unpublished-fiction',
+      vaultClue: { digit: '7' },
+    },
+  ]);
+});
+

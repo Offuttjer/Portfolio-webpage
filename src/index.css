@@ -377,6 +377,29 @@ h4,
   animation: ambientQuipFade 2100ms ease-out forwards;
 }
 
+@keyframes vaultClueReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.vault-clue-reveal {
+  animation: vaultClueReveal 4800ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .room-crossfade,
   .dust-mote,
@@ -386,7 +409,8 @@ h4,
   .goblin-toast-active,
   .fireplace-surge-overlay,
   .window-rattle-overlay,
-  .ambient-quip {
+  .ambient-quip,
+  .vault-clue-reveal {
     animation: none;
   }
   *,

@@ -6,6 +6,7 @@ import {
 } from '../utils/folioMarkdown';
 import type { LightboxImageItem } from '../utils/lightbox';
 import { isValidPlainTextAsset } from '../utils/safeLock';
+import { VaultClueHitzone } from './VaultClueHitzone';
 
 interface MarkdownFolioViewProps {
   project: ProjectPlaceholderSlot;
@@ -523,7 +524,7 @@ export function MarkdownFolioView({
       </div>
 
       {/* Pinned Footer Action Bar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[rgba(197,155,83,0.22)] pt-4">
+      <div className="relative flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[rgba(197,155,83,0.22)] pt-4">
         <div className="flex flex-wrap items-center gap-2">
           {project.codeUrl && (
             <a
@@ -575,6 +576,15 @@ export function MarkdownFolioView({
             )
           )}
         </div>
+
+        {project.vaultClue && (
+          <div className="pointer-events-auto absolute top-[calc(50%+8px)] left-1/2 -translate-x-1/2 -translate-y-1/2">
+            <VaultClueHitzone
+              projectId={project.id}
+              clue={project.vaultClue}
+            />
+          </div>
+        )}
 
         <button
           type="button"
