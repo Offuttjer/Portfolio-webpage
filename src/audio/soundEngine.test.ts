@@ -4,6 +4,8 @@ import {
   clampGain,
   computeDeceleratingTickOffsets,
   randomizePitch,
+  readStoredSoundPreference,
+  SOUND_STORAGE_KEY,
   soundEngine,
 } from './soundEngine';
 
@@ -56,4 +58,18 @@ test('soundEngine methods safely no-op when AudioContext is unavailable', () => 
   soundEngine.cancelRotorSpin();
   soundEngine.setEnabled(false);
   assert.equal(soundEngine.isEnabled(), false);
+  soundEngine.unlock();
+  assert.equal(soundEngine.isEnabled(), false);
 });
+
+test('readStoredSoundPreference defaults to ON when unset and stays OFF when explicitly muted', () => {
+  const makeStorage = (initial: Record<string, string>) => ({
+    getItem: (key: string) => initial[key] ?? null,
+  });
+
+  assert.equal(readStoredSoundPreference(null), true);
+  assert.equal(readStoredSoundPreference(makeStorage({})), true);
+  assert.equal(readStoredSoundPreference(makeStorage({ [SOUND_STORAGE_KEY]: 'true' })), true);
+  assert.equal(readStoredSoundPreference(makeStorage({ [SOUND_STORAGE_KEY]: 'false' })), false);
+});
+

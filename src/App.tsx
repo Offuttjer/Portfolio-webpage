@@ -63,11 +63,11 @@ export default function App() {
     const onFirstGesture = () => {
       soundEngine.unlock();
     };
-    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
-    window.addEventListener('keydown', onFirstGesture, { once: true, passive: true });
+    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true, capture: true });
+    window.addEventListener('keydown', onFirstGesture, { once: true, passive: true, capture: true });
     return () => {
-      window.removeEventListener('pointerdown', onFirstGesture);
-      window.removeEventListener('keydown', onFirstGesture);
+      window.removeEventListener('pointerdown', onFirstGesture, { capture: true });
+      window.removeEventListener('keydown', onFirstGesture, { capture: true });
     };
   }, []);
 

@@ -50,12 +50,26 @@ export function clampGain(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-export function readStoredSoundPreference(): boolean {
-  if (typeof window === 'undefined') return false;
+export function readStoredSoundPreference(
+  storage?: Pick<Storage, 'getItem'> | null
+): boolean {
+  const target =
+    storage !== undefined
+      ? storage
+      : typeof window !== 'undefined'
+        ? (() => {
+            try {
+              return window.localStorage;
+            } catch {
+              return null;
+            }
+          })()
+        : null;
+  if (!target) return true;
   try {
-    return window.localStorage.getItem(SOUND_STORAGE_KEY) === 'true';
+    return target.getItem(SOUND_STORAGE_KEY) !== 'false';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -78,7 +92,7 @@ class ManorSoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
-  private enabled = false;
+  private enabled = true;
   private hasGesture = false;
   private lastHoverAt = 0;
   private activeSpinNodes: OscillatorNode[] = [];
