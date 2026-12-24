@@ -1,6 +1,6 @@
 /**
  * Curated content, validation helpers, and pluggable persistence service
- * for The WonderGrok Secret Vault Easter Egg folio and Guestbook Ledger.
+ * for The Fablewright Secret Vault Easter Egg folio and Guestbook Ledger.
  */
 
 export type VaultSigilId =

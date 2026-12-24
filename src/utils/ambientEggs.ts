@@ -1,5 +1,5 @@
 /**
- * Pure state helpers for WonderGrok Manor ambient Easter eggs
+ * Pure state helpers for Fablewright Manor ambient Easter eggs
  * (rare window shatter gag gating, quip cycling, and click cooldowns).
  */
 

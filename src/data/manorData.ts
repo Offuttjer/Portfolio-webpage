@@ -198,7 +198,7 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
         subtitle: 'Behind the Ornate Portrait · Spin All Three Brass Dials (0–9)',
         speedrunCategory: null,
         summary:
-          'Turn each of the three brass combination dials (0–9) to unlock the iron vault and reveal the WonderGrok Manor Easter Egg folio.',
+          'Turn each of the three brass combination dials (0–9) to unlock the iron vault and reveal the Fablewright Manor Easter Egg folio.',
         expectedAssets: ['safe1.jpeg', 'Easter Egg Folio reward content'],
         plannedElements: [
           'Interactive 3-dial brass combination wheel (0–9 per dial)',
@@ -1080,7 +1080,7 @@ export const ROOM_CONFIGS: Record<RoomRouteId, RoomConfig> = {
     navEmoji: '📚',
     navLabel: 'Library',
     wingKicker: 'Wing III · Writing & Tactile Craft',
-    roomTitle: 'The Grand Library of WonderGrok',
+    roomTitle: 'The Grand Library of Fablewright',
     midground: {
       filename: 'library_mid.webp',
       layerType: 'midground',

@@ -195,12 +195,12 @@ export function HiddenSafeVault({ onClose }: HiddenSafeVaultProps) {
             id="folio-modal-title"
             className="font-display text-2xl font-semibold text-[#e9dec9] sm:text-3xl"
           >
-            The WonderGrok Secret Vault
+            The Fablewright Secret Vault
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close The WonderGrok Secret Vault folio"
+            aria-label="Close The Fablewright Secret Vault folio"
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[rgba(197,155,83,0.3)] bg-[#120e0b] font-mono text-sm text-[#a8967c] transition-colors hover:border-[#c59b53] hover:text-[#e9dec9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59b53]"
           >
             ✕

@@ -34,7 +34,7 @@ test('stepRotor moves each wheel independently in either direction', () => {
 });
 
 test('encodeLetter and decodeLetter are deterministic inverses and sensitive to both wheels', () => {
-  const sample = 'WONDERGROK';
+  const sample = 'FABLEWRIGHT';
   const rA: [number, number] = [3, 9];
   const rB: [number, number] = [4, 9];
   const rC: [number, number] = [3, 10];

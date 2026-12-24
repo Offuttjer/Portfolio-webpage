@@ -50,7 +50,7 @@ export function PortraitFrame({
             Jeremy Offutt
           </span>
           <span className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#a8967c]">
-            WonderGrok Manor
+            Fablewright Manor
           </span>
         </div>
       )}

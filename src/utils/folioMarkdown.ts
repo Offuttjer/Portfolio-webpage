@@ -92,7 +92,7 @@ VR development under *XR & Spatial Prototypes* hasn't started yet—this slot is
 export const ENIGMA_DESCRIPTION_FALLBACK = `# Rotor Machine (CSE 240)
 
 ## Description
-I built a two-wheel, Enigma-inspired rotor cipher in C++ for CSE 240, earning an A while working within a starter architecture dictated by the assignment. The CLI parses flags (\`-i\`, \`-e\`, \`-d\`, \`-r\`) to load configuration data, open input/output streams, set rotor starting positions, and run encode or decode passes. In WonderGrok Manor's point-and-click framing, I see it as a great fit for a hidden coded message that players decode using the rotor rules—even though it shipped as a standalone command-line tool.
+I built a two-wheel, Enigma-inspired rotor cipher in C++ for CSE 240, earning an A while working within a starter architecture dictated by the assignment. The CLI parses flags (\`-i\`, \`-e\`, \`-d\`, \`-r\`) to load configuration data, open input/output streams, set rotor starting positions, and run encode or decode passes. In Fablewright Manor's point-and-click framing, I see it as a great fit for a hidden coded message that players decode using the rotor rules—even though it shipped as a standalone command-line tool.
 
 ## Role
 C++ Developer (CSE 240 Coursework)

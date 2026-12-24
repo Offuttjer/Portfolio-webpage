@@ -1,5 +1,5 @@
 /**
- * Zero-asset Web Audio API synthesizer for WonderGrok Manor.
+ * Zero-asset Web Audio API synthesizer for Fablewright Manor.
  * Generates warm parchment/wood UI ticks, modal thuds, discovery chimes,
  * room transition breezes, mechanical typewriter clacks, and brass wheel detents.
  * Safe no-op when AudioContext is unavailable or muted.

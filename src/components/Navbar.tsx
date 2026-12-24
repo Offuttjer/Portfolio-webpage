@@ -49,7 +49,7 @@ export function Navbar({
             handleRoomClick('foyer');
           }}
           className="group flex shrink-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c59b53]"
-          aria-label="Jeremy Offutt — WonderGrok Manor, go to The Grand Foyer"
+          aria-label="Jeremy Offutt — Fablewright Manor, go to The Grand Foyer"
         >
           <span aria-hidden="true" className="text-lg leading-none">
             🏰
@@ -59,7 +59,7 @@ export function Navbar({
               JEREMY OFFUTT
             </span>
             <span className="mt-0.5 font-mono text-[10px] tracking-[0.2em] text-[#a8967c] whitespace-nowrap">
-              WONDERGROK MANOR
+              FABLEWRIGHT MANOR
             </span>
           </span>
         </a>

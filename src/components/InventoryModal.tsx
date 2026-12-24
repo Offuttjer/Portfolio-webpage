@@ -57,7 +57,7 @@ export function InventoryModal({
           <div className="flex items-start justify-between gap-4 border-b border-[rgba(197,155,83,0.22)] pb-4">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#c59b53] tabular-nums">
-                WonderGrok Manor · {collectedCount} of {totalCount} Collected
+                Fablewright Manor · {collectedCount} of {totalCount} Collected
               </p>
               <h2
                 id="inventory-drawer-title"
